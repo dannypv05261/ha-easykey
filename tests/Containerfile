@@ -1,0 +1,9 @@
+FROM docker.io/homeassistant/home-assistant:2026.12.3
+RUN pip install -q --root-user-action=ignore --no-deps pytest-homeassistant-custom-component==0.13.375 \
+ && pip install -q --root-user-action=ignore pytest pytest-asyncio pytest-socket pytest-timeout pytest-unordered \
+    pytest-freezer pytest-aiohttp pytest-cov pytest-xdist syrupy==6.1.1 requests-mock respx freezegun mock-open \
+    paho-mqtt numpy sqlalchemy ruff
+ENV PYTHONDONTWRITEBYTECODE=1
+WORKDIR /work
+ENTRYPOINT ["python3", "tests/run.py"]
+ENV PYTHONPATH=/work

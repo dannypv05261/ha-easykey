@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Local notes and tools, not for the public repository
+AGENTS.md
+CLAUDE.md
+HANDOFF.md
+.operator/
+.opencode/
+.claude/
+dev/
+
+# Secrets and system files
+.env
+*.log
+.DS_Store

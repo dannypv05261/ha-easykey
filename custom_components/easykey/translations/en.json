@@ -1,0 +1,630 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Sign in with the EasyKey account that owns the lock. The password is used once and not saved. EasyKey allows one signed-in device, so this signs your phone out.",
+        "data": {
+          "username": "Email",
+          "password": "Password",
+          "country": "Country of the EasyKey account"
+        },
+        "data_description": {
+          "username": "The email you use in the EasyKey app.",
+          "password": "Used once to sign in, then forgotten.",
+          "country": "The country you chose when you created the account."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "Home Assistant is signed out of EasyKey, usually because a phone signed in. Enter the password for {username} to reconnect. It is used once and not saved, and your phone is signed out.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Used once to sign in, then forgotten."
+        }
+      }
+    },
+    "error": {
+      "account_not_found": "No EasyKey account exists for this email. EasyKey Plus accounts, and those of similar apps, do not work here.",
+      "invalid_auth": "EasyKey refused the email or password.",
+      "cannot_connect": "Could not read the EasyKey cloud. See the Home Assistant log.",
+      "no_locks": "Signed in, but found no direct Wi-Fi lock. See the Home Assistant log for the device types found."
+    },
+    "abort": {
+      "already_configured": "This account is already set up.",
+      "reauth_successful": "Signed in again."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "lock": {
+        "name": "Lock"
+      },
+      "defence_mode": {
+        "name": "Defence Mode"
+      },
+      "auto_lock": {
+        "name": "Auto-lock"
+      },
+      "inside_deadlock": {
+        "name": "Inside Deadlock"
+      },
+      "security_mode": {
+        "name": "Security mode"
+      }
+    },
+    "sensor": {
+      "last_activity": {
+        "name": "Last activity",
+        "state": {
+          "locked": "Locked",
+          "unlocked": "Unlocked",
+          "deadlock_on": "Inside deadlock on",
+          "deadlock_off": "Inside deadlock off",
+          "away_mode_on": "Defence Mode on",
+          "away_mode_off": "Defence Mode off",
+          "security_mode_off": "Security mode off",
+          "security_mode_on": "Security mode on",
+          "key_deleted": "Key deleted",
+          "key_added": "Key added",
+          "auto_lock_off": "Auto-lock turned off",
+          "auto_lock_on": "Auto-lock turned on",
+          "factory_reset": "Factory reset",
+          "admin_code_changed": "Admin code changed",
+          "doorbell": "Doorbell",
+          "key_changed": "Key changed",
+          "low_battery": "Low battery",
+          "lockout": "Lock-in warning",
+          "tamper": "Tamper alarm",
+          "away_mode_alarm": "Defence Mode alarm",
+          "duress": "Duress alarm",
+          "mechanical_key": "Mechanical key used",
+          "malfunction": "Malfunction",
+          "wrong_code": "Wrong code entered",
+          "vibration": "Vibration alarm",
+          "power_save_off": "Power save off",
+          "power_save_on": "Power save on",
+          "voice_changed": "Voice changed",
+          "language_changed": "Language changed",
+          "infrared_off": "Infrared sensor off",
+          "infrared_on": "Infrared sensor on",
+          "admin_mode_off": "Left the lock's settings menu",
+          "admin_mode_on": "Opened the lock's settings menu",
+          "vibration_off": "Vibration alarm off",
+          "vibration_on": "Vibration alarm on",
+          "energy_save_off": "Energy saving off",
+          "energy_save_on": "Energy saving on",
+          "other": "Other"
+        }
+      },
+      "last_activity_time": {
+        "name": "Last activity time"
+      },
+      "signed_in_on": {
+        "name": "Signed in on",
+        "state": {
+          "home_assistant": "Home Assistant",
+          "other_device": "Not Home Assistant"
+        }
+      },
+      "network": {
+        "name": "Network"
+      },
+      "fingerprints": {
+        "name": "Fingerprints",
+        "unit_of_measurement": "fingerprints"
+      },
+      "access_keys": {
+        "name": "Access keys",
+        "unit_of_measurement": "keys"
+      },
+      "pin_codes": {
+        "name": "PIN codes",
+        "unit_of_measurement": "codes"
+      },
+      "last_unlocked_by": {
+        "name": "Last unlocked by"
+      },
+      "last_unlocked_name": {
+        "name": "Last unlocked name"
+      },
+      "signal": {
+        "name": "Wi-Fi signal"
+      },
+      "voice": {
+        "name": "Voice",
+        "state": {
+          "silent": "Silent",
+          "low": "Low",
+          "high": "High"
+        }
+      },
+      "language": {
+        "name": "Language"
+      },
+      "ip_address": {
+        "name": "IP address"
+      },
+      "mac_address": {
+        "name": "MAC address"
+      },
+      "own_devices": {
+        "name": "My devices"
+      },
+      "guest_devices": {
+        "name": "Guest devices"
+      },
+      "owner": {
+        "name": "Owner"
+      },
+      "access": {
+        "name": "Access",
+        "state": {
+          "owner": "Owner",
+          "guest": "Guest"
+        }
+      }
+    },
+    "switch": {
+      "push_notifications": {
+        "name": "Official app notifications"
+      },
+      "account_notifications": {
+        "name": "Official account notifications"
+      },
+      "coercion_alert": {
+        "name": "Coercion alert"
+      },
+      "alert_left_unlocked": {
+        "name": "Door left unlocked"
+      },
+      "alert_offline": {
+        "name": "Lock offline and back online"
+      },
+      "alert_battery": {
+        "name": "Battery low"
+      },
+      "alert_signed_out": {
+        "name": "Signed out of EasyKey"
+      },
+      "alert_doorbell": {
+        "name": "Doorbell"
+      },
+      "alert_tamper": {
+        "name": "Tamper alarm"
+      },
+      "alert_away_mode_alarm": {
+        "name": "Defence Mode alarm"
+      },
+      "alert_duress": {
+        "name": "Duress alarm"
+      },
+      "alert_mechanical_key": {
+        "name": "Mechanical key used"
+      },
+      "alert_lockout": {
+        "name": "Lock-in warning"
+      },
+      "alert_wrong_code": {
+        "name": "Wrong code entered"
+      },
+      "alert_vibration": {
+        "name": "Vibration alarm"
+      },
+      "alert_malfunction": {
+        "name": "Malfunction"
+      },
+      "alert_admin_mode_on": {
+        "name": "Settings menu opened"
+      },
+      "alert_admin_code_changed": {
+        "name": "Admin code changed"
+      },
+      "alert_key_added": {
+        "name": "Key added"
+      },
+      "alert_key_changed": {
+        "name": "Key changed"
+      },
+      "alert_key_deleted": {
+        "name": "Key deleted"
+      },
+      "alert_factory_reset": {
+        "name": "Factory reset"
+      },
+      "alert_auto_lock_off": {
+        "name": "Auto-lock turned off"
+      },
+      "alert_infrared_off": {
+        "name": "Infrared sensor turned off"
+      },
+      "alert_vibration_off": {
+        "name": "Vibration alarm turned off"
+      },
+      "alert_came_in": {
+        "name": "Someone came in"
+      },
+      "alert_went_out": {
+        "name": "Someone went out"
+      },
+      "ha_alerts": {
+        "name": "HA Alerts"
+      },
+      "alert_all": {
+        "name": "All alerts"
+      },
+      "alert_quiet_hours": {
+        "name": "Quiet hours"
+      },
+      "alert_alarms_ring": {
+        "name": "Quiet hours: alarms ring"
+      }
+    },
+    "button": {
+      "sign_out": {
+        "name": "Sign out Home Assistant"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activity",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "locked": "Locked",
+              "unlocked": "Unlocked",
+              "deadlock_on": "Inside deadlock on",
+              "deadlock_off": "Inside deadlock off",
+              "away_mode_on": "Defence Mode on",
+              "away_mode_off": "Defence Mode off",
+              "security_mode_off": "Security mode off",
+              "security_mode_on": "Security mode on",
+              "key_deleted": "Key deleted",
+              "key_added": "Key added",
+              "auto_lock_off": "Auto-lock turned off",
+              "auto_lock_on": "Auto-lock turned on",
+              "factory_reset": "Factory reset",
+              "admin_code_changed": "Admin code changed",
+              "doorbell": "Doorbell",
+              "key_changed": "Key changed",
+              "low_battery": "Low battery",
+              "lockout": "Lock-in warning",
+              "tamper": "Tamper alarm",
+              "away_mode_alarm": "Defence Mode alarm",
+              "duress": "Duress alarm",
+              "mechanical_key": "Mechanical key used",
+              "malfunction": "Malfunction",
+              "wrong_code": "Wrong code entered",
+              "vibration": "Vibration alarm",
+              "power_save_off": "Power save off",
+              "power_save_on": "Power save on",
+              "voice_changed": "Voice changed",
+              "language_changed": "Language changed",
+              "infrared_off": "Infrared sensor off",
+              "infrared_on": "Infrared sensor on",
+              "admin_mode_off": "Left the lock's settings menu",
+              "admin_mode_on": "Opened the lock's settings menu",
+              "vibration_off": "Vibration alarm off",
+              "vibration_on": "Vibration alarm on",
+              "energy_save_off": "Energy saving off",
+              "energy_save_on": "Energy saving on",
+              "other": "Other"
+            }
+          }
+        }
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "number": {
+      "alert_unlocked_minutes": {
+        "name": "Door unlocked for"
+      },
+      "alert_battery_level": {
+        "name": "Battery low: level"
+      }
+    },
+    "time": {
+      "alert_quiet_start": {
+        "name": "Quiet hours: from"
+      },
+      "alert_quiet_end": {
+        "name": "Quiet hours: to"
+      }
+    }
+  },
+  "services": {
+    "rename_lock": {
+      "name": "Rename lock",
+      "description": "Renames the lock in the EasyKey account.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        },
+        "name": {
+          "name": "Name",
+          "description": "The new name."
+        }
+      }
+    },
+    "rename_key": {
+      "name": "Rename key",
+      "description": "Renames a fingerprint, access key or PIN.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        },
+        "key_type": {
+          "name": "Key type",
+          "description": "The kind of key."
+        },
+        "number": {
+          "name": "Number",
+          "description": "The number shown in the EasyKey app and in the key list of the sensor."
+        },
+        "name": {
+          "name": "Name",
+          "description": "The new name."
+        }
+      }
+    },
+    "create_temporary_pin": {
+      "name": "Create temporary PIN",
+      "description": "Creates a PIN that opens the door for 30 minutes. It cannot be cancelled here.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        }
+      }
+    },
+    "get_coercion_alerts": {
+      "name": "Get coercion alerts",
+      "description": "Lists the keys that send a coercion alert.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        }
+      }
+    },
+    "set_coercion_alert": {
+      "name": "Set coercion alert",
+      "description": "Alerts a contact when this key opens the door. Give either their email or their phone number. The contact must be signed in to the EasyKey app.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        },
+        "key_type": {
+          "name": "Key type",
+          "description": "The kind of key."
+        },
+        "number": {
+          "name": "Number",
+          "description": "The number shown in the EasyKey app and in the key list of the sensor."
+        },
+        "email": {
+          "name": "Email",
+          "description": "The EasyKey account to alert, if it uses an email."
+        },
+        "name": {
+          "name": "Your name",
+          "description": "Tells the contact who you are."
+        },
+        "address": {
+          "name": "Your address",
+          "description": "Tells the contact where the lock is."
+        },
+        "country_code": {
+          "name": "Country code",
+          "description": "The country code of the phone number, such as 65."
+        },
+        "phone": {
+          "name": "Phone number",
+          "description": "The EasyKey account to alert, if it uses a phone number. Leave out the country code."
+        }
+      }
+    },
+    "remove_coercion_alert": {
+      "name": "Remove coercion alert",
+      "description": "Makes a coercion key a normal key again.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        },
+        "key_type": {
+          "name": "Key type",
+          "description": "The kind of key."
+        },
+        "number": {
+          "name": "Number",
+          "description": "The number shown in the EasyKey app and in the key list of the sensor."
+        }
+      }
+    },
+    "get_history": {
+      "name": "Get history",
+      "description": "Returns 20 entries of the activity log, newest first.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        },
+        "page": {
+          "name": "Page",
+          "description": "1 is the latest."
+        }
+      }
+    },
+    "get_messages": {
+      "name": "Get inbox messages",
+      "description": "Returns 20 messages of the EasyKey app's inbox, newest first.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        },
+        "source": {
+          "name": "Inbox",
+          "description": "Messages about the lock, or about the account."
+        },
+        "before": {
+          "name": "Before",
+          "description": "The value of before in the previous answer, for older messages."
+        }
+      }
+    },
+    "get_sharing": {
+      "name": "Get sharing",
+      "description": "Returns the lock's owner, whether Home Assistant's account is the owner or a guest, and who the lock is shared with.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        }
+      }
+    },
+    "share_lock": {
+      "name": "Share lock",
+      "description": "Gives another EasyKey account access to the lock until it is removed. The person accepts in the EasyKey app. Only the owner can do this.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        },
+        "email": {
+          "name": "Email",
+          "description": "The person's own EasyKey account."
+        },
+        "name": {
+          "name": "Name",
+          "description": "What to call the person."
+        }
+      }
+    },
+    "unshare_lock": {
+      "name": "Stop sharing lock",
+      "description": "Takes access away from an EasyKey account. Only the owner can do this.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        },
+        "account": {
+          "name": "Account",
+          "description": "The account shown in the list of people."
+        }
+      }
+    },
+    "leave_lock": {
+      "name": "Leave shared lock",
+      "description": "Gives up this account's access to a lock that is shared with it. Only a guest can do this, and only the owner can invite the account again.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        }
+      }
+    },
+    "get_account": {
+      "name": "Get account",
+      "description": "Returns the email of the EasyKey account Home Assistant uses for the lock.",
+      "fields": {
+        "device_id": {
+          "name": "Lock",
+          "description": "The EasyKey lock."
+        }
+      }
+    }
+  },
+  "selector": {
+    "key_type": {
+      "options": {
+        "fingerprint": "Fingerprint",
+        "card": "Access key",
+        "pin": "PIN code",
+        "face": "Face"
+      }
+    },
+    "source": {
+      "options": {
+        "lock": "Lock",
+        "account": "Account"
+      }
+    }
+  },
+  "exceptions": {
+    "signed_out": {
+      "message": "Home Assistant is signed out of EasyKey. Sign in again under Settings > Devices & services."
+    },
+    "not_ready": {
+      "message": "The lock has not been read yet. Try again in a minute."
+    },
+    "command_failed": {
+      "message": "EasyKey did not accept the change: {error}"
+    },
+    "lock_not_found": {
+      "message": "This is not a connected EasyKey lock."
+    },
+    "key_not_found": {
+      "message": "The lock has no such key."
+    },
+    "no_coercion_alert": {
+      "message": "This key has no coercion alert."
+    },
+    "lock_offline": {
+      "message": "The lock is offline or its firmware is unknown, so it cannot update now."
+    },
+    "battery_low": {
+      "message": "The lock needs at least {minimum}% battery to update."
+    },
+    "not_allowed": {
+      "message": "You are not allowed to do this. An administrator can allow it in the EasyKey integration's settings."
+    },
+    "owner_only": {
+      "message": "This EasyKey account is not the lock's owner, so it cannot share the lock."
+    },
+    "share_with_self": {
+      "message": "This is the account that owns the lock."
+    },
+    "not_shared": {
+      "message": "The lock is not shared with this account."
+    },
+    "guest_only": {
+      "message": "This EasyKey account is not a guest of the lock, so it cannot leave it."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alerts and permissions",
+        "description": "Always allowed, as administrators: **{administrators}**.\n\nEveryone else is in the two lists below. To add people, go to **Settings > People**, allow them to log in and leave **Administrator** off.",
+        "data": {
+          "phones": "Send alerts to",
+          "admin_only": "Administrators only",
+          "pin_users": "Lock card: can create temporary PINs",
+          "manage_users": "Lock card: can manage everything else"
+        },
+        "data_description": {
+          "phones": "Devices need the Home Assistant app, with notifications allowed.",
+          "admin_only": "For the integration's own entities and actions. If you turn this off, every Home Assistant user can change settings, share the lock and create PINs there.",
+          "pin_users": "This list only controls what the lock card offers. A temporary PIN opens the door for 30 minutes.",
+          "manage_users": "This list only controls what the lock card offers: names, alerts, settings, firmware, sharing, signing out, and the Inbox and Account tabs. It does not hide the lock's entities from anyone."
+        }
+      }
+    }
+  },
+  "device": {
+    "alerts": {
+      "name": "HA Alerts"
+    }
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "defence_mode": {
+        "default": "mdi:shield-home"
+      },
+      "auto_lock": {
+        "default": "mdi:lock-clock"
+      },
+      "inside_deadlock": {
+        "default": "mdi:lock-plus"
+      },
+      "security_mode": {
+        "default": "mdi:shield-key"
+      }
+    },
+    "button": {
+      "sign_out": {
+        "default": "mdi:logout"
+      }
+    },
+    "event": {
+      "activity": {
+        "default": "mdi:history"
+      }
+    },
+    "sensor": {
+      "access_keys": {
+        "default": "mdi:card-account-details-outline"
+      },
+      "fingerprints": {
+        "default": "mdi:fingerprint"
+      },
+      "language": {
+        "default": "mdi:translate"
+      },
+      "last_activity": {
+        "default": "mdi:history"
+      },
+      "last_unlocked_by": {
+        "default": "mdi:key-variant"
+      },
+      "last_unlocked_name": {
+        "default": "mdi:account-check"
+      },
+      "network": {
+        "default": "mdi:wifi"
+      },
+      "pin_codes": {
+        "default": "mdi:dialpad"
+      },
+      "signed_in_on": {
+        "default": "mdi:account-key"
+      },
+      "voice": {
+        "default": "mdi:volume-high",
+        "state": {
+          "silent": "mdi:volume-off",
+          "low": "mdi:volume-low"
+        }
+      },
+      "ip_address": {
+        "default": "mdi:ip-network"
+      },
+      "mac_address": {
+        "default": "mdi:network-outline"
+      },
+      "own_devices": {
+        "default": "mdi:home-lock"
+      },
+      "guest_devices": {
+        "default": "mdi:account-group"
+      },
+      "owner": {
+        "default": "mdi:crown"
+      },
+      "access": {
+        "default": "mdi:account-key"
+      }
+    },
+    "switch": {
+      "coercion_alert": {
+        "default": "mdi:alarm-light-outline"
+      },
+      "push_notifications": {
+        "default": "mdi:bell-ring-outline"
+      },
+      "alert_left_unlocked": {
+        "default": "mdi:lock-clock"
+      },
+      "alert_offline": {
+        "default": "mdi:cloud-off-outline"
+      },
+      "alert_battery": {
+        "default": "mdi:battery-alert"
+      },
+      "alert_signed_out": {
+        "default": "mdi:account-off"
+      },
+      "alert_doorbell": {
+        "default": "mdi:doorbell"
+      },
+      "alert_tamper": {
+        "default": "mdi:alert-octagon"
+      },
+      "alert_away_mode_alarm": {
+        "default": "mdi:shield-alert"
+      },
+      "alert_duress": {
+        "default": "mdi:alarm-light"
+      },
+      "alert_mechanical_key": {
+        "default": "mdi:key-alert"
+      },
+      "alert_lockout": {
+        "default": "mdi:lock-alert"
+      },
+      "alert_wrong_code": {
+        "default": "mdi:dialpad"
+      },
+      "alert_vibration": {
+        "default": "mdi:vibrate"
+      },
+      "alert_malfunction": {
+        "default": "mdi:alert-circle"
+      },
+      "alert_admin_mode_on": {
+        "default": "mdi:cog"
+      },
+      "alert_admin_code_changed": {
+        "default": "mdi:shield-key"
+      },
+      "alert_key_added": {
+        "default": "mdi:key-plus"
+      },
+      "alert_key_changed": {
+        "default": "mdi:key-change"
+      },
+      "alert_key_deleted": {
+        "default": "mdi:key-remove"
+      },
+      "alert_factory_reset": {
+        "default": "mdi:restore"
+      },
+      "alert_auto_lock_off": {
+        "default": "mdi:lock-off"
+      },
+      "alert_infrared_off": {
+        "default": "mdi:motion-sensor-off"
+      },
+      "alert_vibration_off": {
+        "default": "mdi:vibrate-off"
+      },
+      "alert_came_in": {
+        "default": "mdi:home-import-outline"
+      },
+      "alert_went_out": {
+        "default": "mdi:home-export-outline"
+      },
+      "ha_alerts": {
+        "default": "mdi:bell-cog"
+      },
+      "alert_all": {
+        "default": "mdi:bell-ring"
+      },
+      "alert_quiet_hours": {
+        "default": "mdi:bell-sleep"
+      },
+      "alert_alarms_ring": {
+        "default": "mdi:alarm-light"
+      },
+      "account_notifications": {
+        "default": "mdi:bell-cog-outline"
+      }
+    },
+    "number": {
+      "alert_unlocked_minutes": {
+        "default": "mdi:timer-outline"
+      },
+      "alert_battery_level": {
+        "default": "mdi:battery-alert"
+      }
+    },
+    "time": {
+      "alert_quiet_start": {
+        "default": "mdi:weather-night"
+      },
+      "alert_quiet_end": {
+        "default": "mdi:weather-sunny"
+      }
+    }
+  },
+  "services": {
+    "create_temporary_pin": {
+      "service": "mdi:dialpad"
+    },
+    "get_account": {
+      "service": "mdi:account-circle"
+    },
+    "get_coercion_alerts": {
+      "service": "mdi:alarm-light-outline"
+    },
+    "get_history": {
+      "service": "mdi:history"
+    },
+    "get_messages": {
+      "service": "mdi:inbox"
+    },
+    "get_sharing": {
+      "service": "mdi:account-multiple"
+    },
+    "leave_lock": {
+      "service": "mdi:exit-run"
+    },
+    "remove_coercion_alert": {
+      "service": "mdi:alarm-light-off-outline"
+    },
+    "rename_key": {
+      "service": "mdi:rename-box"
+    },
+    "rename_lock": {
+      "service": "mdi:rename-box"
+    },
+    "set_coercion_alert": {
+      "service": "mdi:alarm-light-outline"
+    },
+    "share_lock": {
+      "service": "mdi:account-plus"
+    },
+    "unshare_lock": {
+      "service": "mdi:account-remove"
+    }
+  }
+}

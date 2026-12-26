@@ -1,0 +1,243 @@
+rename_lock:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+    name:
+      required: true
+      selector:
+        text:
+
+rename_key:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+    key_type:
+      required: true
+      selector:
+        select:
+          translation_key: key_type
+          options:
+            - fingerprint
+            - card
+            - pin
+            - face
+    number:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 255
+          mode: box
+    name:
+      required: true
+      selector:
+        text:
+
+create_temporary_pin:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+
+get_coercion_alerts:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+
+set_coercion_alert:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+    key_type:
+      required: true
+      selector:
+        select:
+          translation_key: key_type
+          options:
+            - fingerprint
+            - card
+            - pin
+            - face
+    number:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 255
+          mode: box
+    email:
+      required: false
+      selector:
+        text:
+          type: email
+    country_code:
+      required: false
+      example: "65"
+      selector:
+        text:
+    phone:
+      required: false
+      selector:
+        text:
+          type: tel
+    name:
+      required: false
+      selector:
+        text:
+    address:
+      required: false
+      selector:
+        text:
+
+remove_coercion_alert:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+    key_type:
+      required: true
+      selector:
+        select:
+          translation_key: key_type
+          options:
+            - fingerprint
+            - card
+            - pin
+            - face
+    number:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 255
+          mode: box
+
+get_history:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+    page:
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 1000
+          mode: box
+
+get_messages:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+    source:
+      default: lock
+      selector:
+        select:
+          translation_key: source
+          options:
+            - lock
+            - account
+    before:
+      required: false
+      selector:
+        text:
+
+get_sharing:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+
+share_lock:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+    email:
+      required: true
+      selector:
+        text:
+          type: email
+    name:
+      required: true
+      selector:
+        text:
+
+unshare_lock:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+    account:
+      required: true
+      selector:
+        text:
+
+leave_lock:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+
+get_account:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor

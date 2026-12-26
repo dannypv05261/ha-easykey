@@ -1,0 +1,35 @@
+name: Problem
+description: Something does not work
+body:
+  - type: markdown
+    attributes:
+      value: >
+        This page is public. Never post your password, a PIN, the lock's serial
+        number or files from `.storage`.
+  - type: input
+    id: version
+    attributes:
+      label: Integration and Home Assistant version
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Lock model
+      description: Shown on the lock's device page.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >
+        Settings > Devices & services > EasyKey > Download diagnostics. The
+        integration's own part holds no account or lock identifiers, but check the file
+        before you post it.
