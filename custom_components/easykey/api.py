@@ -8,12 +8,12 @@ import hmac
 import json
 import time
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from typing import Any
 from urllib.parse import urlsplit
-from zoneinfo import ZoneInfo
 
 import aiohttp
+from homeassistant.util import dt as dt_util
 from nacl.public import Box, PrivateKey, PublicKey
 from nacl.utils import random as random_bytes
 
@@ -210,7 +210,7 @@ class LockDetails:
     coercion_alert: bool | None = None
     keys: list[Key] | None = None
     record_id: str | None = field(default=None, repr=False)
-    time_zone: str | None = None
+    time_zone: tzinfo | None = None
     abilities: dict[str, bool] | None = None
 
 
@@ -266,27 +266,25 @@ def trusted_url(url: Any, fallback: str | None = None) -> str:
     raise EasyKeyError("The cloud returned an unexpected server address")
 
 
-def local_time(seconds: Any, zone_name: str | None) -> datetime | None:
+def local_time(seconds: Any, zone: tzinfo | None) -> datetime | None:
     """Convert a log time, which counts seconds on the lock's local clock."""
-    if not isinstance(seconds, int) or seconds <= 0:
+    if zone is None or not isinstance(seconds, int) or seconds <= 0:
         return None
     try:
-        zone = ZoneInfo(zone_name or "")
         return datetime.fromtimestamp(seconds, UTC).replace(tzinfo=zone)
-    except (KeyError, TypeError, ValueError, OverflowError, OSError):
+    except (ValueError, OverflowError, OSError):
         return None
 
 
-def _message_time(item: dict[str, Any], zone_name: str | None) -> datetime | None:
+def _message_time(item: dict[str, Any], zone: tzinfo | None) -> datetime | None:
     """Read the time of a message the way the app does."""
     try:
-        zone = ZoneInfo(zone_name or "UTC")
         if not item.get("did"):
-            return datetime.fromtimestamp(int(item["cts"]) / 1000, zone)
+            return datetime.fromtimestamp(int(item["cts"]) / 1000, zone or UTC)
         if local := _as_int(item.get("localtime")):
-            return local_time(local // 1000, zone_name)
+            return local_time(local // 1000, zone)
         written = datetime.strptime(str(item["ctime"]), "%Y%m%d%H%M%S")
-        return written.replace(tzinfo=zone)
+        return written.replace(tzinfo=zone or UTC)
     except (KeyError, TypeError, ValueError, OverflowError, OSError):
         return None
 
@@ -338,7 +336,7 @@ def _firmware_parts(
     ]
 
 
-def _parse_key(item: dict[str, Any], zone: str | None) -> Key | None:
+def _parse_key(item: dict[str, Any], zone: tzinfo | None) -> Key | None:
     kind = KEY_KINDS.get(_as_int(item.get("type")))
     number = _as_int(item.get("index"))
     if kind is None or number is None:
@@ -867,7 +865,12 @@ class EasyKeyClient:
         extra = _mapping(device.get("extend"))
         battery = _as_int(extra.get("battery"))
         inside_lock = _as_int(extra.get("insidelock"))
-        zone = extra.get("timezone")
+        zone_name = extra.get("timezone")
+        zone = (
+            await dt_util.async_get_time_zone(zone_name)
+            if isinstance(zone_name, str)
+            else None
+        )
         network = _mapping(device.get("networkConfig"))
         signal = _as_int(network.get("wifiSignal"))
         voice = _as_int(extra.get("voice"))
@@ -965,10 +968,7 @@ class EasyKeyClient:
         url = lock.account_inbox_url if account else lock.inbox_url
         if url is None:
             raise EasyKeyError("The cloud named no server for account messages")
-        try:
-            zone = ZoneInfo("UTC" if account else details.time_zone or "UTC")
-        except (ValueError, KeyError):
-            zone = ZoneInfo("UTC")
+        zone = UTC if account else details.time_zone or UTC
         # The app keeps the day of the first page, and moves only the time back.
         day, _, last = (before or f"{datetime.now(zone):%Y%m%d}").partition("-")
         data = {"cdate": day, "limit": LOG_PAGE}

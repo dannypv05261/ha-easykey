@@ -4,6 +4,9 @@ import base64
 import hashlib
 import hmac
 import json
+import sys
+import threading
+from zoneinfo import ZoneInfo
 
 import aiohttp
 import pytest
@@ -172,7 +175,45 @@ def test_server_address_cannot_change_the_call(url):
 
 @pytest.mark.parametrize("seconds", [10**18, 1_800_000_000_000])
 def test_impossible_log_time(seconds):
-    assert api.local_time(seconds, "Asia/Singapore") is None
+    assert api.local_time(seconds, ZoneInfo("Asia/Singapore")) is None
+
+
+async def test_time_zone_is_read_off_the_event_loop(client, cloud):
+    (lock,) = await get_locks(client)
+    threads = []
+    watching = True
+
+    def hook(event, args):
+        if watching and event == "open" and str(args[0]).endswith("Chatham"):
+            threads.append(threading.get_ident())
+
+    sys.addaudithook(hook)  # It cannot be removed, only told to stop.
+    cloud.extend["timezone"] = "Pacific/Chatham"
+    ZoneInfo.clear_cache()
+    try:
+        details = await client.get_details(lock)
+        await client.get_activities(lock, details)
+        await client.get_messages(lock, details)
+        await client.get_messages(lock, details, account=True)
+    finally:
+        watching = False
+    assert threads
+    assert threading.get_ident() not in threads
+    assert str(details.time_zone) == "Pacific/Chatham"
+
+
+@pytest.mark.parametrize("zone", [None, "", 8, "No/Where", "../UTC"])
+async def test_unusable_time_zone(client, cloud, zone):
+    (lock,) = await get_locks(client)
+    cloud.extend["timezone"] = zone
+    cloud.messages["account"] = [
+        {"emType": "90020", "cts": 1766620800000, "ctime": "1"}
+    ]
+    details = await client.get_details(lock)
+    assert details.time_zone is None
+    assert all(a.time is None for a in await client.get_activities(lock, details))
+    (message,), _ = await client.get_messages(lock, details, account=True)
+    assert message.time.isoformat() == "2025-12-25T00:00:00+00:00"
 
 
 async def test_refresh_outage_keeps_the_session(client, cloud):

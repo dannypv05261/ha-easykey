@@ -37,7 +37,7 @@ async def async_get_config_entry_diagnostics(
                 "signal": data.details.signal,
                 "voice": data.details.voice,
                 "language": data.details.language,
-                "time_zone": data.details.time_zone,
+                "time_zone": data.details.time_zone and str(data.details.time_zone),
                 "abilities": data.details.abilities,
                 "hidden": sorted(coordinator.hidden(data.lock.device_id)),
                 "network_known": data.details.network is not None,
