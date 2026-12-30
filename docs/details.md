@@ -194,7 +194,7 @@ EasyKey sends these to its own app. Home Assistant only turns them on or off:
 
 | Switch | Applies to |
 |---|---|
-| **Official app notifications** | This lock, for its owner and its guests alike |
+| **Official app notifications** | This lock, for the EasyKey account Home Assistant uses |
 | **Official account notifications** | Every lock and phone on the EasyKey account Home Assistant uses |
 
 They still reach a phone that Home Assistant has signed out. They do not affect HA Alerts,
@@ -296,7 +296,7 @@ or a guest. Only the owner's account can share the lock.
   The entities are then unavailable until the owner invites the account again.
 - The EasyKey app shows people you share with the lock's history, including who opened the
   door and when, and offers them temporary PINs. Invite only those you would give a key.
-- **Official app notifications** is one setting for the lock: a guest who changes it in the
-  EasyKey app changes it for the owner too.
+- **Official app notifications** is separate for each account. Home Assistant only shows and
+  changes it for its own account; the others use **Push setting** in the EasyKey app.
 - The EasyKey app itself does not offer this for Wi-Fi locks, so a change at EasyKey may
   stop it working.
