@@ -77,6 +77,8 @@ reports one. You can also enable any of them yourself.
 Choose who can do what behind the cog under **Settings > Devices & services > EasyKey**.
 Administrators and automations can always do everything.
 
+![Alerts and permissions settings](settings.png)
+
 | Setting | At first | Controls |
 |---|---|---|
 | **Administrators only** | On | The integration's own entities and actions. Turn it off to let every Home Assistant user change settings, share the lock and create PINs there |

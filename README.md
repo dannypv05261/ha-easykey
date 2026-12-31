@@ -24,10 +24,6 @@ who opened it, and its activity history. It comes with a dashboard card.
 |---|---|
 | ![The lock's page in Home Assistant](docs/device-lock.png) | ![The account's page in Home Assistant](docs/device-account.png) |
 
-**The settings page**, for alerts and [permissions](docs/details.md#permissions)
-
-![Alerts and permissions settings](docs/settings.png)
-
 ## Features
 
 **From the official app:** lock state, battery, modes, history, key names, temporary PINs,
