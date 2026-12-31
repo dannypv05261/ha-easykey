@@ -30,50 +30,36 @@ who opened it, and its activity history. It comes with a dashboard card.
 
 ## Features
 
-**From the official app:** lock state, battery, modes, activity history, key names, temporary
-PINs, coercion alerts, official notifications, the inbox and firmware updates.
+**From the official app:** lock state, battery, modes, history, key names, temporary PINs,
+coercion alerts, official notifications, the inbox and firmware updates.
 
-**Additional features, not in the official app:**
+**Only here:**
 
-- Home Assistant notifications with a switch for each alert, sent through the Home Assistant app
-  to the phones, tablets and computers you choose
-- Alerts when someone comes in or goes out, worked out from how the lock was opened, and a
-  choice of whose coming in you want to hear about, with one switch for all keys of a person
-- Everyone can turn off alerts for their own devices, without changing what others get
-- A sensor that shows in or out for a while after an unlock, for automations
-- Alerts when the door is left unlocked, the lock goes offline or the battery is below your level
-- Quiet hours, when alerts arrive without a sound
-- Lock activity you can use in your own Home Assistant automations, such as turning on a light
-  when a certain fingerprint opens the door
+- Home Assistant notifications with a switch for each alert, such as someone coming in or
+  going out, the door left unlocked, the lock offline or a low battery
+- Choosing whose coming in to hear about, quiet hours, and turning alerts off just for yourself
+- Lock activity for your automations, and a sensor that shows in or out after an unlock
 - When each fingerprint, access key and PIN was last used
 - Choosing who can create PINs or manage the lock on the card
-- Sharing the lock with another EasyKey account, which the app does not offer for Wi-Fi locks
-- A dashboard card for the whole household, without sharing the EasyKey account
+- Sharing the lock with another EasyKey account
 
-**Like the EasyKey app with Wi-Fi locks, it cannot:**
-
-- Lock or unlock the door remotely
-- Change lock modes
-- Add or delete fingerprints, access keys and PINs
-- Tell who went out, as the lock does not report that
+**Like the app with Wi-Fi locks, it cannot** lock or unlock the door, change lock modes, add
+or delete keys, or tell who went out.
 
 ## Supported locks
-
-Locks that connect directly to Wi-Fi and use the **EasyKey** app.
 
 | Lock | Status |
 |---|---|
 | DDL702E | Tested |
-| Other direct Wi-Fi models | Should work; please report your result |
-| Locks with a camera, Bluetooth-only locks, locks behind a gateway | Not supported |
-| Locks that use the EasyKey Plus app or another app | Not supported |
+| Other locks that connect directly to Wi-Fi and use the **EasyKey** app | Should work; please report your result |
+| Camera or Bluetooth-only locks, locks behind a gateway, or with the EasyKey Plus or another app | Not supported |
 
 ## Before you start
 
 - You need an EasyKey account that owns the lock, or that the lock is shared with.
 - **EasyKey allows one signed-in device per account.** Setting this up signs your phone out
-  of the EasyKey app. To use both, [share the lock](docs/details.md#sharing-the-lock) with a
-  second account for the phone.
+  of the app. To use both, [share the lock](docs/details.md#sharing-the-lock) with a second
+  account for the phone.
 - **Home Assistant 2026.12 or newer.** The newest version tested is 2026.12.3.
 
 ## Install
@@ -98,26 +84,22 @@ restart Home Assistant.
 
 ## Notifications
 
-| | HA Alerts | Official notifications |
-|---|---|---|
-| Sent by | This integration | EasyKey |
-| Arrive in | The Home Assistant app, on the devices you choose | The EasyKey app |
-| Choice | A switch for each alert | On or off for all |
+On the card's **Lock** tab, open **Home Assistant notifications**, turn on **HA Alerts** and
+press **Choose devices**. [More about alerts](docs/details.md#notifications).
 
-To start HA Alerts, open **Home Assistant notifications** on the card's **Lock** tab, turn on
-**HA Alerts** and press **Choose devices**. They stop while Home Assistant is off or signed
-out of EasyKey. [More about both kinds](docs/details.md#notifications).
-
-Alerts and automations can take up to a minute. Do not use this integration as an alarm
-system or as your only way to know that the door is locked.
+Alerts and automations can take up to a minute, and stop while Home Assistant is off or
+signed out of EasyKey. Do not use this integration as an alarm system or as your only way to
+know that the door is locked.
 
 ## More
 
-- [Entities](docs/details.md#entities), [actions](docs/details.md#actions) and an
-  [automation example](docs/details.md#automation-example)
-- [Sharing the lock](docs/details.md#sharing-the-lock)
-- [Firmware updates](docs/details.md#firmware-updates)
-- [Full list of features](docs/details.md#from-the-app-and-added-by-this-integration)
+[Dashboard card](docs/details.md#dashboard-card) ·
+[Entities](docs/details.md#entities) ·
+[Permissions](docs/details.md#permissions) ·
+[Automation example](docs/details.md#automation-example) ·
+[Actions](docs/details.md#actions) ·
+[Firmware updates](docs/details.md#firmware-updates) ·
+[Sharing the lock](docs/details.md#sharing-the-lock)
 
 ## Privacy and security
 
@@ -125,10 +107,8 @@ system or as your only way to know that the door is locked.
 - The password is not saved. The session is saved unencrypted, as is usual in Home
   Assistant, and gives access to the account until it ends. Protect Home Assistant's
   files and backups.
-- By default, only Home Assistant administrators and automations can create PINs, change
-  settings or alerts, share the lock or sign out. You can
-  [allow other users](docs/details.md#permissions). Everyone can turn alerts off for their
-  own devices.
+- At first, only administrators and automations can create PINs, change settings, share the
+  lock or sign out. You can [allow others](docs/details.md#permissions).
 - Every Home Assistant user can see the lock's entities, including its history and the
   owner's email. Disable the Owner sensor to hide the email.
 
@@ -138,8 +118,7 @@ system or as your only way to know that the door is locked.
   steps are on the lock card.
 - **No direct Wi-Fi lock found:** the log lists the device types on the account.
   7 is a camera lock, 2 a Bluetooth lock, 8 a gateway.
-- **A lock you added to the account later is missing:** wait an hour, or reload the
-  integration.
+- **A lock you added later is missing:** wait an hour, or reload the integration.
 - **The card is missing or old after an update:** reload the page.
 - **Other problems:** download diagnostics from the integration's page and
   [open an issue](https://github.com/dannypv05261/ha-easykey/issues). They hold
@@ -147,9 +126,8 @@ system or as your only way to know that the door is locked.
 
 ## Remove
 
-Delete **EasyKey** under **Settings > Devices & services**, which also deletes
-the saved session, then remove it in the Marketplace and take the card off your
-dashboards. You can sign in on your phone again at any time.
+Delete **EasyKey** under **Settings > Devices & services**, which also deletes the saved
+session. Then remove it in the Marketplace and take the card off your dashboards.
 
 ## Development
 
