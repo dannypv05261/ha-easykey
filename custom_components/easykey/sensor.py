@@ -22,6 +22,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.importlib import async_import_module
 
 from .api import Activity, Key
 from .const import (
@@ -239,6 +240,8 @@ async def async_setup_entry(
     )
     # With more locks, nothing tells which address is of which lock.
     if len(coordinator.data) == 1 and "dhcp" in hass.config.components:
+        # Read from disk here, so that the sensors do not block the event loop.
+        await async_import_module(hass, f"{__package__}.network")
         async_add_entities(
             AddressSensor(coordinator, device_id, description)
             for device_id in coordinator.data

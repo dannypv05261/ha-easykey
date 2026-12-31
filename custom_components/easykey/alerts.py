@@ -10,6 +10,7 @@ from typing import Any, NamedTuple
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.importlib import async_import_module
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
@@ -353,9 +354,8 @@ class Alerts:
         if not phones:
             return
         # Loaded late: Home Assistant may run without its mobile app integration.
-        from homeassistant.components.mobile_app.util import (
-            get_notify_service,
-            webhook_id_from_device_id,
+        app = await async_import_module(
+            self._hass, "homeassistant.components.mobile_app.util"
         )
 
         for phone in phones:
@@ -372,8 +372,8 @@ class Alerts:
                 continue
             # One phone must not keep the others from being told.
             try:
-                webhook_id = webhook_id_from_device_id(self._hass, phone)
-                service = webhook_id and get_notify_service(self._hass, webhook_id)
+                webhook_id = app.webhook_id_from_device_id(self._hass, phone)
+                service = webhook_id and app.get_notify_service(self._hass, webhook_id)
             except Exception as err:  # noqa: BLE001
                 _LOGGER.error("Could not look up a device: %s", type(err).__name__)
                 continue
