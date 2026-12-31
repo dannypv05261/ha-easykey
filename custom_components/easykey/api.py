@@ -19,6 +19,7 @@ from nacl.utils import random as random_bytes
 
 from .const import (
     EVENTS,
+    INSIDE_METHODS,
     KEY_EVENTS,
     KEY_TYPES,
     LOG_PAGE,
@@ -138,6 +139,13 @@ class Activity:
     key_type: str | None = None
     key_number: int | None = None
     record: tuple[int | None, ...] = field(default=(), repr=False)
+
+    @property
+    def direction(self) -> str | None:
+        """Return whether someone came in or went out, going by the method."""
+        if self.event != "unlocked" or self.method is None:
+            return None
+        return "out" if self.method in INSIDE_METHODS else "in"
 
 
 @dataclass(slots=True)

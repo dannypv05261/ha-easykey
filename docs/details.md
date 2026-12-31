@@ -63,7 +63,7 @@ Edit a dashboard, choose **Add card** and pick **EasyKey lock**. It has four tab
 
 - **History** lists the activity log from the cloud, 20 entries at a time, in the lock's
   local time. The card opens here.
-- **Lock** shows the lock, its keys, settings and firmware. People with
+- **Lock** shows the lock, who is coming in or going out, its keys, settings and firmware. People with
   [permission](#permissions) can also rename keys, set coercion alerts, share the lock and
   create a temporary PIN. At the lock, press `*`, the PIN, then `#`.
 - **Inbox** lists the messages EasyKey keeps for its own app, about the lock or about the
@@ -89,6 +89,8 @@ The integration adds a page for each lock and one for the EasyKey account, under
 | Last activity, Last activity time | Attributes `method`, `user` and `key_number` |
 | Last unlocked by | Key or method, for example "Fingerprint 3" |
 | Last unlocked name | Name of that key; if it has none, the same as **Last unlocked by** |
+| In or out | Added by this integration: `out` after an unlock from inside (inside button, handle or by hand), `in` after any other, then `nothing` after the timeout. Another unlock starts the timeout again. Attributes `user`, `method`, `key_number` and `time` are of the latest unlock. Unavailable while the lock is offline |
+| In or out: timeout | Added by this integration: 30 seconds at first, counted from when Home Assistant learns of the unlock. Above 60, people leaving shortly after each other count as one group |
 | Defence Mode, Auto-lock, Inside Deadlock, Security mode | View only |
 | Fingerprints, Access keys, PIN codes | Count; attribute `keys` has numbers, names, schedules and last use |
 | Network, Wi-Fi signal | |
@@ -233,6 +235,11 @@ actions:
 
 It can run up to a minute after the door opens. Do not use this integration as an
 alarm system or as your only way to know that the door is locked.
+
+To run something once while several people leave, use **In or out** with a timeout above
+60 seconds: start when it changes to `out` and stop when it changes to anything else. To
+run it again for each unlock, use **Activity** as above. The lock logs one unlock when
+several people walk through one opening.
 
 ## Actions
 

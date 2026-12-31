@@ -99,6 +99,12 @@ const LIMITS = {
   ],
 };
 
+const DIRECTIONS = {
+  in: "mdi:home-import-outline",
+  out: "mdi:home-export-outline",
+};
+const DIRECTION_TIMES = [10, 15, 30, 60, 90, 120, 300];
+
 const INFO = [
   ["owner", "Lock owner", "mdi:crown"],
   ["access", "Home Assistant's access", "mdi:account-key"],
@@ -1110,7 +1116,35 @@ class EasyKeyLockCard extends EasyKeyFormCard {
       el(
         "div",
         { className: "group" },
+        this._direction(),
         shown.map((row) => this._switch(...row))
+      )
+    );
+  }
+
+  _direction() {
+    const now = this._value("direction");
+    if (now === null) return null;
+    const { user } = this._state("direction").attributes;
+    const who = user ?? this._value("last_unlocked_by");
+    const details = DIRECTIONS[now]
+      ? [this._text("direction"), who]
+      : ["Nobody just now"];
+    return el(
+      "div",
+      { className: "row" },
+      disc(icon(DIRECTIONS[now] ?? "mdi:door"), DIRECTIONS[now] ? "" : "off"),
+      el(
+        "div",
+        { className: "grow" },
+        el("div", {}, "In or out"),
+        el("div", { className: "sub" }, details.filter(Boolean).join(" · "))
+      ),
+      this._number(
+        "direction_timeout",
+        DIRECTION_TIMES,
+        (seconds) => `${seconds} s`,
+        "Show in or out for"
       )
     );
   }
@@ -1381,13 +1415,18 @@ class EasyKeyLockCard extends EasyKeyFormCard {
 
   _limit(alert) {
     const [key, choices, show] = LIMITS[alert] ?? [];
-    if (!key || this._value(key) === null) return null;
+    const label = alert === "alert_battery" ? "Battery level" : "Time unlocked";
+    return key ? this._number(key, choices, show, label) : null;
+  }
+
+  _number(key, choices, show, label) {
+    if (this._value(key) === null) return null;
     const current = Number(this._value(key));
     const values = [...new Set([...choices, current])].sort((a, b) => a - b);
     return el(
       "select",
       {
-        "aria-label": alert === "alert_battery" ? "Battery level" : "Time unlocked",
+        "aria-label": label,
         disabled: !this._canEdit,
         "data-focus": key,
         onchange: async (event) => {

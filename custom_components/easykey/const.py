@@ -62,6 +62,9 @@ EVENTS = {
 
 CONF_ALERTS = "alerts"
 CONF_PHONES = "phones"
+CONF_DIRECTION_TIMEOUTS = "direction_timeouts"
+# In seconds.
+DIRECTION_TIMEOUT = 30
 CONF_ADMIN_ONLY = "admin_only"
 CONF_PIN_USERS = "pin_users"
 CONF_MANAGE_USERS = "manage_users"

@@ -34,6 +34,7 @@ PINs, coercion alerts, official notifications, the inbox and firmware updates.
 - Home Assistant notifications with a switch for each alert, sent through the Home Assistant app
   to the phones, tablets and computers you choose
 - Alerts when someone comes in or goes out, worked out from how the lock was opened
+- A sensor that shows in or out for a while after an unlock, for automations
 - Alerts when the door is left unlocked, the lock goes offline or the battery is below your level
 - Quiet hours, when alerts arrive without a sound
 - Lock activity you can use in your own Home Assistant automations, such as turning on a light

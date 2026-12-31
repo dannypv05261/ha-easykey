@@ -18,12 +18,20 @@ from homeassistant.const import (
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_call_later
 
 from .api import Activity, Key
-from .const import EVENTS, LANGUAGES, OTHER_EVENT, SPECIAL_PINS
+from .const import (
+    CONF_DIRECTION_TIMEOUTS,
+    DIRECTION_TIMEOUT,
+    EVENTS,
+    LANGUAGES,
+    OTHER_EVENT,
+    SPECIAL_PINS,
+)
 from .coordinator import EasyKeyConfigEntry, LockData
 from .entity import EasyKeyAccountEntity, EasyKeyEntity
 
@@ -190,6 +198,14 @@ DESCRIPTIONS = (
 )
 
 
+DIRECTION = SensorEntityDescription(
+    key="direction",
+    translation_key="direction",
+    device_class=SensorDeviceClass.ENUM,
+    options=["in", "out", "nothing"],
+)
+
+
 ADDRESSES = tuple(
     SensorEntityDescription(
         key=key, translation_key=key, entity_category=EntityCategory.DIAGNOSTIC
@@ -217,6 +233,10 @@ async def async_setup_entry(
         for device_id in coordinator.data
         for description in DESCRIPTIONS
     )
+    async_add_entities(
+        DirectionSensor(coordinator, device_id, DIRECTION)
+        for device_id in coordinator.data
+    )
     # With more locks, nothing tells which address is of which lock.
     if len(coordinator.data) == 1 and "dhcp" in hass.config.components:
         async_add_entities(
@@ -242,6 +262,76 @@ class EasyKeySensor(EasyKeyEntity, SensorEntity):
         """Return who or what caused the activity."""
         attributes = self.entity_description.attributes
         return attributes(self.lock_data) if attributes else None
+
+
+class DirectionSensor(EasyKeyEntity, SensorEntity):
+    """In or out for a while after an unlock, and then nothing.
+
+    Another unlock starts the time again.
+    """
+
+    _latest: Activity | None = None
+    _handled: LockData | None = None
+    _cancel: CALLBACK_TYPE | None = None
+
+    @property
+    def available(self) -> bool:
+        """Also hide the state while the lock is offline."""
+        return super().available and bool(self.lock_data.status.online)
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the direction."""
+        return self._latest.direction if self._latest else "nothing"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return who or what unlocked last."""
+        latest = self._latest
+        return {
+            "user": latest.name if latest else None,
+            "method": latest.method if latest else None,
+            "key_number": latest.key_number if latest else None,
+            "time": latest.time.isoformat() if latest and latest.time else None,
+        }
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        data = self.lock_data
+        # Listeners also run when only the session or the settings changed.
+        if data is not self._handled:
+            self._handled = data
+            for activity in data.new_activities:
+                if activity.direction:
+                    self._latest = activity
+                    self._start_timer()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _start_timer(self) -> None:
+        self._stop_timer()
+        # From now, not from the time in the log, which can be a poll ago.
+        options = self.coordinator.config_entry.options
+        timeouts = options.get(CONF_DIRECTION_TIMEOUTS, {})
+        seconds = timeouts.get(self._device_id, DIRECTION_TIMEOUT)
+        self._cancel = async_call_later(self.hass, seconds, self._time_out)
+
+    @callback
+    def _time_out(self, _now: datetime) -> None:
+        self._cancel = None
+        self._latest = None
+        self.async_write_ha_state()
+
+    @callback
+    def _stop_timer(self) -> None:
+        if self._cancel:
+            self._cancel()
+            self._cancel = None
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Stop the timer."""
+        self._stop_timer()
+        await super().async_will_remove_from_hass()
 
 
 class AddressSensor(EasyKeyEntity, SensorEntity):

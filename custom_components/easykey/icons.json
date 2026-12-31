@@ -28,6 +28,13 @@
       "access_keys": {
         "default": "mdi:card-account-details-outline"
       },
+      "direction": {
+        "default": "mdi:door",
+        "state": {
+          "in": "mdi:home-import-outline",
+          "out": "mdi:home-export-outline"
+        }
+      },
       "fingerprints": {
         "default": "mdi:fingerprint"
       },
@@ -179,6 +186,9 @@
       },
       "alert_battery_level": {
         "default": "mdi:battery-alert"
+      },
+      "direction_timeout": {
+        "default": "mdi:timer-outline"
       }
     },
     "time": {

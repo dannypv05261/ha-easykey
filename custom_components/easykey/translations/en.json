@@ -129,6 +129,14 @@
       "last_unlocked_name": {
         "name": "Last unlocked name"
       },
+      "direction": {
+        "name": "In or out",
+        "state": {
+          "in": "In",
+          "out": "Out",
+          "nothing": "Nothing"
+        }
+      },
       "signal": {
         "name": "Wi-Fi signal"
       },
@@ -326,6 +334,9 @@
       },
       "alert_battery_level": {
         "name": "Battery low: level"
+      },
+      "direction_timeout": {
+        "name": "In or out: timeout"
       }
     },
     "time": {
