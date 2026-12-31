@@ -547,7 +547,7 @@
     },
     "choose_people": {
       "name": "Choose people for came-in alerts",
-      "description": "Sets whose unlocks the alert Someone came in leaves out. Everyone else, and every key added later, still gives an alert.",
+      "description": "Sets whose unlocks the alert Someone came in leaves out. Everyone else still gives an alert.",
       "fields": {
         "device_id": {
           "name": "Lock",
@@ -555,7 +555,7 @@
         },
         "ignored_keys": {
           "name": "Keys to leave out",
-          "description": "A list such as fingerprint_2, card_0 or pin_1, and other for temporary PINs and anything without a key of its own. An empty list means everyone gives an alert."
+          "description": "A list such as fingerprint_2, card_0 or pin_1, other for temporary PINs and anything without a key of its own, and new for keys added later. An empty list means everyone gives an alert."
         }
       }
     },

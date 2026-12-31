@@ -24,9 +24,11 @@ from .const import (
     BATTERY_LEVEL,
     CAME_IN_IGNORED,
     CONF_ALERTS,
+    CONF_MUTED,
     CONF_PHONES,
     DOMAIN,
     INSIDE_METHODS,
+    NEW_KEYS,
     OFFLINE_DELAY,
     PERSONAL_KEYS,
     QUIET_END,
@@ -73,6 +75,22 @@ class Message(NamedTuple):
     title: str
     text: str
     silent: bool
+    alert: str
+    locks: tuple[str, ...]
+
+
+def phone_owner(hass: HomeAssistant, phone: str) -> str | None:
+    """Return the ID of the user who is signed in to the app on this device."""
+    device = dr.async_get(hass).async_get(phone)
+    entry = device and hass.config_entries.async_get_entry(device.config_entry_id)
+    return entry.data.get("user_id") if entry else None
+
+
+def muted_alerts(
+    entry: EasyKeyConfigEntry, user_id: str | None, lock_id: str
+) -> list[str]:
+    """Return the alerts of a lock that this user turned off for themselves."""
+    return entry.options.get(CONF_MUTED, {}).get(user_id, {}).get(lock_id, [])
 
 
 def alerts_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
@@ -124,11 +142,14 @@ def _person(activity: Activity) -> str:
 
 
 def _still_ignored(ignored: set[str], activity: Activity) -> set[str]:
-    """Leave out a key that now belongs to nobody, or to somebody else."""
+    """Follow a key that now belongs to nobody, or to somebody else."""
     if activity.event not in ("key_added", "key_deleted"):
         return ignored
     if activity.key_number == ALL_KEYS:
         return {k for k in ignored if not k.startswith(f"{activity.key_type}_")}
+    key = _person(activity)
+    if activity.event == "key_added" and NEW_KEYS in ignored and key != ANYONE_ELSE:
+        return ignored | {key}
     return ignored - {f"{activity.key_type}_{activity.key_number}"}
 
 
@@ -190,7 +211,7 @@ class Alerts:
                 title = self._name(device_id, data)
                 options = lock_options(self._entry, device_id)
                 messages += [
-                    Message(title, text, _silent(options, alert))
+                    Message(title, text, _silent(options, alert), alert, (device_id,))
                     for alert, text in self._lock(device_id, data)
                 ]
         self._store.async_delay_save(lambda: self._state, SAVE_DELAY)
@@ -204,10 +225,16 @@ class Alerts:
         # Whoever pressed the button already knows.
         if self._coordinator.signed_out_here:
             return
-        locks = [lock_options(self._entry, lock) for lock in self._coordinator.data]
-        if wanted := [options for options in locks if options["signed_out"]]:
-            silent = all(_silent(options, "signed_out") for options in wanted)
-            messages.append(Message("EasyKey", SIGNED_OUT, silent))
+        locks = {
+            lock: lock_options(self._entry, lock) for lock in self._coordinator.data
+        }
+        if wanted := {
+            k: options for k, options in locks.items() if options["signed_out"]
+        }:
+            silent = all(_silent(options, "signed_out") for options in wanted.values())
+            messages.append(
+                Message("EasyKey", SIGNED_OUT, silent, "signed_out", tuple(wanted))
+            )
 
     def _lock(self, device_id: str, data: LockData) -> list[tuple[str, str]]:
         options = lock_options(self._entry, device_id)
@@ -236,7 +263,13 @@ class Alerts:
                     unwanted.add(activity.record)
         if data.details.keys is not None:
             keys = {f"{key.kind}_{key.number}" for key in data.details.keys}
-            ignored &= {*keys, ANYONE_ELSE}
+            # The list of keys is read after the log, so it can lack the newest.
+            added = {
+                _person(activity)
+                for activity in data.activities or []
+                if activity.event == "key_added"
+            }
+            ignored &= {*keys, *added, ANYONE_ELSE, NEW_KEYS}
         if ignored != set(options[CAME_IN_IGNORED]):
             changes = {CAME_IN_IGNORED: sorted(ignored)}
             set_lock_options(self._hass, self._entry, device_id, changes)
@@ -326,6 +359,17 @@ class Alerts:
         )
 
         for phone in phones:
+            owner = phone_owner(self._hass, phone)
+            wanted = [
+                message
+                for message in messages
+                if any(
+                    message.alert not in muted_alerts(self._entry, owner, lock)
+                    for lock in message.locks
+                )
+            ]
+            if not wanted:
+                continue
             # One phone must not keep the others from being told.
             try:
                 webhook_id = webhook_id_from_device_id(self._hass, phone)
@@ -336,7 +380,7 @@ class Alerts:
             if not service:
                 _LOGGER.warning("A device chosen for lock alerts cannot be notified")
                 continue
-            for message in messages:
+            for message in wanted:
                 try:
                     await self._hass.services.async_call(
                         "notify",

@@ -19,6 +19,7 @@ from .alerts import Alerts, alerts_store
 from .api import EasyKeyClient, EasyKeyError
 from .const import CONF_AGENT_TOKEN, CONF_COUNTRY, DOMAIN, TITLE
 from .coordinator import EasyKeyConfigEntry, EasyKeyCoordinator, session_store
+from .my_alerts import async_register_my_alerts
 from .permissions import async_register_permissions
 from .services import async_register
 from .support import alerts_on, enable_alerts
@@ -44,6 +45,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the actions and serve the dashboard cards."""
     async_register(hass)
     async_register_permissions(hass)
+    async_register_my_alerts(hass)
     await hass.http.async_register_static_paths(
         [StaticPathConfig(CARD_URL, str(CARD), True)]
     )

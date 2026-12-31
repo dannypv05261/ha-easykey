@@ -86,6 +86,8 @@ async def phone(hass, patched_cloud, clock):
 
     received.calls = calls
     received.entry = entry
+    received.mobile = mobile
+    received.device = device
     return received
 
 
@@ -583,3 +585,122 @@ async def test_unknown_people_are_refused(hass, people):
     with pytest.raises(vol.Invalid):
         await call(hass, "choose_people", ignored_keys=["Mum"])
     assert ignored(hass) == []
+
+
+async def test_new_keys_can_start_turned_off(hass, patched_cloud, people):
+    await people.leave_out("card_0", "new")
+    # Added and used in one poll, before the list of keys has it.
+    told = await people.happen((14, 4, 3), (4, 4, 3), (4, 4, 2))
+    assert told == ["Key added: fingerprint 3", "Someone came in: Left thumb"]
+    assert ignored(hass) == ["card_0", "fingerprint_3", "new"]
+    patched_cloud.extend["keys"].append({"type": 4, "index": 3, "scheduletype": 1})
+    assert await people.happen((4, 4, 3)) == []
+    # Turned on by hand, it stays on.
+    await people.leave_out("card_0", "new")
+    assert await people.happen((4, 4, 3)) == ["Someone came in: fingerprint 3"]
+    await people.happen((13, 4, 3))
+    assert ignored(hass) == ["card_0", "new"]
+
+
+async def test_an_added_and_deleted_key_is_forgotten(hass, people):
+    await people.leave_out("new")
+    await people.happen((14, 4, 5), (13, 4, 5))
+    assert ignored(hass) == ["new"]
+
+
+async def my_alerts(hass, client, **changes):
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, "TESTLOCK0001"), hass.config_entries.async_entries(DOMAIN)[0].entry_id
+    )
+    await client.send_json_auto_id(
+        {"type": "easykey/my_alerts", "device_id": device.id, **changes}
+    )
+    return await client.receive_json()
+
+
+async def test_people_turn_alerts_off_for_themselves(
+    hass,
+    patched_cloud,
+    phone,
+    hass_ws_client,
+    hass_admin_user,
+    hass_read_only_user,
+    hass_read_only_access_token,
+):
+    entry = phone.entry
+    hass.config_entries.async_update_entry(
+        phone.mobile, data={"user_id": hass_admin_user.id}
+    )
+    other = MockConfigEntry(
+        domain="mobile_app", data={"user_id": hass_read_only_user.id}
+    )
+    other.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=other.entry_id, identifiers={("mobile_app", "other")}
+    )
+    hass.data["mobile_app"]["devices"]["hook2"] = device
+    hass.data["mobile_app"]["notify"].registered_targets["mobile_app_other"] = "hook2"
+    theirs = async_mock_service(hass, "notify", "mobile_app_other")
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "phones": [phone.device.id, device.id]}
+    )
+    admin = await hass_ws_client(hass)
+    member = await hass_ws_client(hass, hass_read_only_access_token)
+    nothing = {"muted": [], "phones": 1}
+    assert (await my_alerts(hass, member))["result"] == nothing
+
+    # Without any permission, and only for themselves.
+    result = (
+        await my_alerts(hass, member, change={"wrong_code": False, "signed_out": False})
+    )["result"]
+    assert result == {"muted": ["signed_out", "wrong_code"], "phones": 1}
+    assert (await my_alerts(hass, admin))["result"] == nothing
+    patched_cloud.logs = [log(136, age=1), log(28, age=2), *patched_cloud.logs]
+    await poll(hass)
+    assert len(phone()) == 2
+    (call_,) = theirs
+    assert call_.data["message"].startswith("Opened the lock's settings menu")
+    theirs.clear()
+
+    # It outlives the settings form and a reload, and also covers the account.
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"phones": [phone.device.id, device.id]}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert (await my_alerts(hass, member))["result"]["muted"] == result["muted"]
+    patched_cloud.fail["/v2/devstatus"] = (401, b"")
+    await poll(hass)
+    assert phone() == [alerts.SIGNED_OUT]
+    assert theirs == []
+
+
+async def test_my_alerts_refuses_nonsense(hass, phone, hass_ws_client):
+    client = await hass_ws_client(hass)
+    answer = await my_alerts(hass, client, change={"everything": False})
+    assert answer["error"]["code"] == "invalid_format"
+    answer = await my_alerts(hass, client, device_id="other")
+    assert answer["error"]["code"] == "not_found"
+    assert "muted" not in phone.entry.options
+
+
+async def test_deleted_users_are_forgotten(hass, phone, hass_ws_client):
+    entry = phone.entry
+    hass.config_entries.async_update_entry(
+        entry,
+        options={**entry.options, "muted": {"gone": {"TESTLOCK0001": ["battery"]}}},
+    )
+    client = await hass_ws_client(hass)
+    await my_alerts(hass, client, change={"offline": False})
+    assert list(entry.options["muted"].values()) == [{"TESTLOCK0001": ["offline"]}]
+
+
+async def test_my_alerts_changes_only_what_was_switched(hass, phone, hass_ws_client):
+    # As from two devices, neither of which knows what the other did.
+    first, second = await hass_ws_client(hass), await hass_ws_client(hass)
+    await my_alerts(hass, first, change={"battery": False})
+    answer = await my_alerts(hass, second, change={"offline": False})
+    assert answer["result"]["muted"] == ["battery", "offline"]
+    answer = await my_alerts(hass, first, change={"battery": True})
+    assert answer["result"]["muted"] == ["offline"]

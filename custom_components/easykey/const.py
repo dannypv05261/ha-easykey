@@ -62,6 +62,8 @@ EVENTS = {
 
 CONF_ALERTS = "alerts"
 CONF_PHONES = "phones"
+# Per user and lock: the alerts that the phones of this user do not get.
+CONF_MUTED = "muted"
 CONF_DIRECTION_TIMEOUTS = "direction_timeouts"
 # In seconds.
 DIRECTION_TIMEOUT = 30
@@ -74,6 +76,8 @@ BATTERY_LEVEL = "alert_battery_level"
 CAME_IN_IGNORED = "came_in_ignored"
 # Stands for every way in without a key of its own, such as a temporary PIN.
 ANYONE_ELSE = "other"
+# Stands for the keys added from now on, which are then left out one by one.
+NEW_KEYS = "new"
 PERSONAL_KEYS = ("fingerprint", "card", "pin")
 QUIET_HOURS = "quiet_hours"
 QUIET_START = "alert_quiet_start"

@@ -29,6 +29,7 @@ from .const import (
     DOMAIN,
     KEY_TYPES,
     LOG_PAGE,
+    NEW_KEYS,
     PERSONAL_KEYS,
 )
 from .coordinator import EasyKeyCoordinator
@@ -326,7 +327,7 @@ async def _remove_coercion_alert(call: ServiceCall) -> None:
 async def _choose_people(call: ServiceCall) -> None:
     coordinator, device_id = _find(call)
     keys = coordinator.data[device_id].details.keys or []
-    known = {f"{key.kind}_{key.number}" for key in keys} | {ANYONE_ELSE}
+    known = {f"{key.kind}_{key.number}" for key in keys} | {ANYONE_ELSE, NEW_KEYS}
     ignored = set(call.data[ATTR_IGNORED_KEYS])
     if not ignored <= known:
         raise ServiceValidationError(
@@ -380,7 +381,8 @@ def async_register(hass: HomeAssistant) -> None:
     email = vol.All(cv.string, vol.Strip, vol.Email())
     share = {**DEVICE, vol.Required(CONF_EMAIL): email, vol.Required(ATTR_NAME): NAME}
     unshare = {**DEVICE, vol.Required(ATTR_ACCOUNT): vol.All(cv.string, vol.Strip)}
-    personal = cv.matches_regex(rf"^(({'|'.join(PERSONAL_KEYS)})_\d+|{ANYONE_ELSE})$")
+    kinds = "|".join(PERSONAL_KEYS)
+    personal = cv.matches_regex(rf"^(({kinds})_\d+|{ANYONE_ELSE}|{NEW_KEYS})$")
     people = {
         **DEVICE,
         vol.Required(ATTR_IGNORED_KEYS): vol.All(cv.ensure_list, [personal]),

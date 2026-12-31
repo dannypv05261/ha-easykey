@@ -137,6 +137,7 @@ Administrators and automations can always do everything.
 | **Lock card: can create temporary PINs** | Nobody else | Who gets **Temporary PIN** on the card |
 | **Lock card: can manage everything else** | Nobody else | Who can change names, alerts, settings and firmware, share the lock and sign out on the card, and sees its Inbox and Account tabs |
 
+- Everyone can turn alerts off for their own devices, under **My alerts** on the card.
 - The lists only control what the card offers. They do not hide the lock's entities or history.
 - The card uses the integration's actions, so a person on a list can also use the same ones
   outside the card.
@@ -189,11 +190,19 @@ walked through, or whether the door was opened from inside for a visitor.
 
 **Choose people**, beside **Someone came in** on the card, leaves out the fingerprints,
 access keys and PINs you turn off, such as your own. **Anyone else** stands for temporary
-PINs, the administrator PIN and other ways in. A key added later is on, also when it gets
-the number of a deleted one. There is no such choice for going out, as the lock does not
-report who did.
+PINs, the administrator PIN and other ways in. **New keys** is on at first: a key added
+later then gives an alert, also when it gets the number of a deleted one. Turn it off to
+have new keys start turned off; you can turn each on in the list. There is no such choice
+for going out, as the lock does not report who did.
 
 ![Choosing whose coming in to hear about](choose-people.png)
+
+**My alerts** on the card's **Lock** tab is for everyone, without any permission. It lists the
+alerts that are on for the home. Turning one off stops it on your own devices only: those
+where you are signed in to the Home Assistant app with the same user as on the card. People
+who share a user share this choice too. The other settings are the same for everyone.
+
+![Turning alerts off for yourself](my-alerts.png)
 
 An alert can take up to a minute. The offline alert waits 3 minutes, and a second one
 follows when the lock is back. When Home Assistant is signed out of EasyKey, or cannot
@@ -259,7 +268,7 @@ All but `get_history` need [permission](#permissions), or an automation or scrip
 | `easykey.rename_lock`, `easykey.rename_key` | |
 | `easykey.get_history` | Returns 20 log entries per `page`, newest first |
 | `easykey.get_messages` | Returns 20 inbox messages of the `lock` or `account`, newest first. For older ones, pass on the `before` it returned |
-| `easykey.choose_people` | Sets whose unlocks **Someone came in** leaves out, as `ignored_keys`: a list such as `fingerprint_2`, `card_0`, `pin_1` and `other`. An empty list means nobody |
+| `easykey.choose_people` | Sets whose unlocks **Someone came in** leaves out, as `ignored_keys`: a list such as `fingerprint_2`, `card_0`, `pin_1`, `other` and `new`. An empty list means nobody |
 | `easykey.create_temporary_pin` | Returns a PIN that opens the door for 30 minutes |
 | `easykey.get_account` | Returns the email of the EasyKey account Home Assistant uses |
 | `easykey.get_sharing`, `easykey.share_lock`, `easykey.unshare_lock`, `easykey.leave_lock` | See [Sharing the lock](#sharing-the-lock) |

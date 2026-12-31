@@ -686,6 +686,8 @@ class EasyKeyLockCard extends EasyKeyFormCard {
     this._opened = new Set();
     this._sharing = null; // { role, owner, people } or { error }
     this._sharingRun = 0;
+    this._mine = null; // { muted, phones, pending, error }, of the user who looks at it
+    this._mineRun = 0;
   }
 
   getCardSize() {
@@ -704,6 +706,7 @@ class EasyKeyLockCard extends EasyKeyFormCard {
     this._sharingRun += 1;
     this._sharing = null;
     this._opened.delete("sharing");
+    this._forgetMine();
   }
 
   setConfig(config) {
@@ -711,6 +714,7 @@ class EasyKeyLockCard extends EasyKeyFormCard {
     this._sharingRun += 1;
     this._sharing = null;
     this._opened?.delete("sharing");
+    this._forgetMine();
     super.setConfig(config);
   }
 
@@ -725,6 +729,7 @@ class EasyKeyLockCard extends EasyKeyFormCard {
       ready && this._may("pin") ? this._temporaryPin() : null,
       ready ? this._switches() : null,
       ready ? this._notifications() : null,
+      ready ? this._myAlerts() : null,
       ...(ready ? GROUPS.map((group) => this._keys(group)) : []),
       this._canEdit ? this._sharingSection() : null,
       ready ? this._modes() : null,
@@ -1230,6 +1235,122 @@ class EasyKeyLockCard extends EasyKeyFormCard {
     );
   }
 
+  _forgetMine() {
+    this._mineRun += 1;
+    this._mine = null;
+    this._opened?.delete("mine");
+  }
+
+  _askMine(change = {}) {
+    const type = `${PLATFORM}/my_alerts`;
+    return this._hass.callWS({ type, device_id: this._device, ...change });
+  }
+
+  /* Reads what this user turned off for themselves. */
+  async _loadMine() {
+    const run = ++this._mineRun;
+    let mine;
+    try {
+      const { muted, phones } = await this._askMine();
+      mine = { muted: new Set(muted), phones };
+    } catch (err) {
+      mine = { ...this._mine, error: err?.message || "Something went wrong" };
+    }
+    if (run !== this._mineRun) return;
+    this._mine = { ...mine, pending: new Map() };
+    this._drawMine();
+  }
+
+  /* Several can be on their way at once, and each can fail on its own. */
+  async _changeMine(alert, on) {
+    const run = this._mineRun;
+    const mine = this._mine;
+    mine.pending.set(alert, on);
+    mine.error = null;
+    try {
+      const { muted, phones } = await this._askMine({ change: { [alert]: on } });
+      mine.muted = new Set(muted);
+      mine.phones = phones;
+    } catch (err) {
+      mine.error = err?.message || "Something went wrong";
+    }
+    mine.pending.delete(alert);
+    if (run === this._mineRun) this._drawMine();
+  }
+
+  _drawMine() {
+    if (!this._form) {
+      this._render();
+      return;
+    }
+    // Only this list, as a redraw would disturb the open form.
+    const focused = this.shadowRoot.activeElement?.dataset.focus;
+    this.shadowRoot.querySelector("[data-mine]")?.replaceWith(this._mineList());
+    if (focused) this._focus(`[data-focus="${focused}"]`);
+  }
+
+  _myAlerts() {
+    if (this._value("ha_alerts") !== "on") return null;
+    return this._fold("mine", "My alerts", this._mineList(), () => this._loadMine());
+  }
+
+  _mineList() {
+    const sent = NOTIFICATIONS.flatMap(([, rows]) => rows).filter(
+      ([key]) => this._value(key) === "on"
+    );
+    const { muted, phones, pending, error } = this._mine ?? {};
+    const problem = error
+      ? el("div", { className: "error", role: "alert" }, error)
+      : null;
+    if (!muted) {
+      const waiting = problem ?? el("div", { className: "sub" }, "Loading…");
+      return el("div", { "data-mine": "" }, waiting);
+    }
+    const none = this._isAdmin
+      ? "None of your own devices gets alerts yet. Choose them under Home Assistant " +
+        "notifications."
+      : "None of your own devices gets alerts yet. An administrator can choose them.";
+    return el(
+      "div",
+      { className: "stack", "data-mine": "" },
+      problem,
+      phones ? null : el("div", { className: "notice" }, none),
+      el(
+        "div",
+        { className: "sub" },
+        "Turn off what you do not want on your own devices. Others still get it."
+      ),
+      sent.length
+        ? el(
+            "div",
+            { className: "group" },
+            sent.map(([key, name, symbol]) => {
+              const alert = key.replace("alert_", "");
+              const on = pending.get(alert) ?? !muted.has(alert);
+              return el(
+                "label",
+                { className: "row" },
+                disc(icon(symbol), on ? "" : "off"),
+                el("span", { className: "grow" }, name),
+                el("input", {
+                  type: "checkbox",
+                  role: "switch",
+                  "aria-label": `${name}, for me`,
+                  "data-focus": `mine-${alert}`,
+                  checked: on,
+                  disabled: pending.has(alert),
+                  onchange: (event) => {
+                    event.target.disabled = true;
+                    this._changeMine(alert, event.target.checked);
+                  },
+                })
+              );
+            })
+          )
+        : el("div", { className: "sub" }, "No alert is turned on for this home.")
+    );
+  }
+
   _quiet() {
     if (!this._state("alert_quiet_hours")) return null;
     const on = this._value("alert_quiet_hours") === "on";
@@ -1404,13 +1525,27 @@ class EasyKeyLockCard extends EasyKeyFormCard {
         type: "button",
         disabled: Boolean(this._form),
         "data-focus": "people",
-        onclick: () => this._open({ id: "people", values: { ignored: new Set(ignored) } }),
+        onclick: () =>
+          this._open({
+            id: "people",
+            values: { before: new Set(ignored), ignored: new Set(ignored) },
+          }),
       },
       "Choose people"
     );
-    const note = ignored.length ? `Everyone except ${ignored.length}` : "Everyone";
+    const people = ignored.filter((id) => id !== "new").length;
+    const note = people ? `Everyone except ${people}` : "Everyone";
     const on = this._value(row[0]) === "on";
     return this._switch(...row, this._canEdit ? choose : null, on ? note : null);
+  }
+
+  /* Only what was switched here counts, as a key can be added while this is open. */
+  _chosen({ before, ignored }) {
+    const now = this._state("alert_came_in")?.attributes.ignored_keys ?? [...before];
+    const chosen = new Set(now);
+    for (const id of ignored) if (!before.has(id)) chosen.add(id);
+    for (const id of before) if (!ignored.has(id)) chosen.delete(id);
+    return [...chosen];
   }
 
   _peopleForm() {
@@ -1423,12 +1558,16 @@ class EasyKeyLockCard extends EasyKeyFormCard {
       })
     );
     const others = "Temporary PINs, the administrator PIN and other ways in";
-    const rows = [...keys, ["other", "Anyone else", others, "mdi:account-question"]];
+    const rows = [
+      ...keys,
+      ["other", "Anyone else", others, "mdi:account-question"],
+      ["new", "New keys", "Whether a key added later starts on", "mdi:key-plus"],
+    ];
     return el(
       "div",
       { className: "panel" },
       this._formBase(
-        () => this._call("choose_people", { ignored_keys: [...values.ignored] }),
+        () => this._call("choose_people", { ignored_keys: this._chosen(values) }),
         [
           el("div", {}, "Tell me when these come in"),
           el(
@@ -1458,7 +1597,6 @@ class EasyKeyLockCard extends EasyKeyFormCard {
               )
             )
           ),
-          el("div", { className: "sub" }, "Keys added later are on."),
         ]
       )
     );
