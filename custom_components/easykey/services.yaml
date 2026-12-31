@@ -241,3 +241,18 @@ get_account:
           integration: easykey
           entity:
             domain: binary_sensor
+
+choose_people:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: easykey
+          entity:
+            domain: binary_sensor
+    ignored_keys:
+      required: true
+      example: '["fingerprint_2", "pin_1", "other"]'
+      selector:
+        object:

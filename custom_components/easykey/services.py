@@ -20,7 +20,17 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 
-from .const import CONF_MANAGE_USERS, CONF_PIN_USERS, DOMAIN, KEY_TYPES, LOG_PAGE
+from .alerts import set_lock_options
+from .const import (
+    ANYONE_ELSE,
+    CAME_IN_IGNORED,
+    CONF_MANAGE_USERS,
+    CONF_PIN_USERS,
+    DOMAIN,
+    KEY_TYPES,
+    LOG_PAGE,
+    PERSONAL_KEYS,
+)
 from .coordinator import EasyKeyCoordinator
 from .permissions import async_require
 
@@ -34,6 +44,7 @@ ATTR_BEFORE = "before"
 ATTR_PHONE = "phone"
 ATTR_COUNTRY_CODE = "country_code"
 ATTR_ACCOUNT = "account"
+ATTR_IGNORED_KEYS = "ignored_keys"
 
 NAME = vol.All(cv.string, vol.Strip, vol.Length(min=1, max=64))
 DEVICE = {vol.Required(ATTR_DEVICE_ID): cv.string}
@@ -312,6 +323,19 @@ async def _remove_coercion_alert(call: ServiceCall) -> None:
         )
 
 
+async def _choose_people(call: ServiceCall) -> None:
+    coordinator, device_id = _find(call)
+    keys = coordinator.data[device_id].details.keys or []
+    known = {f"{key.kind}_{key.number}" for key in keys} | {ANYONE_ELSE}
+    ignored = set(call.data[ATTR_IGNORED_KEYS])
+    if not ignored <= known:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="key_not_found"
+        )
+    changes = {CAME_IN_IGNORED: sorted(ignored)}
+    set_lock_options(call.hass, coordinator.config_entry, device_id, changes)
+
+
 def _guarded(handler: Handler, users: str) -> Handler:
     """Refuse users who are not allowed to do this with the chosen lock."""
 
@@ -356,6 +380,11 @@ def async_register(hass: HomeAssistant) -> None:
     email = vol.All(cv.string, vol.Strip, vol.Email())
     share = {**DEVICE, vol.Required(CONF_EMAIL): email, vol.Required(ATTR_NAME): NAME}
     unshare = {**DEVICE, vol.Required(ATTR_ACCOUNT): vol.All(cv.string, vol.Strip)}
+    personal = cv.matches_regex(rf"^(({'|'.join(PERSONAL_KEYS)})_\d+|{ANYONE_ELSE})$")
+    people = {
+        **DEVICE,
+        vol.Required(ATTR_IGNORED_KEYS): vol.All(cv.ensure_list, [personal]),
+    }
     set_alert = vol.All({**KEY, **contact}, _one_contact)
     for name, handler, schema, response in (
         ("rename_lock", _rename_lock, {**DEVICE, vol.Required(ATTR_NAME): NAME}, False),
@@ -367,6 +396,7 @@ def async_register(hass: HomeAssistant) -> None:
         ("share_lock", _share_lock, share, False),
         ("unshare_lock", _unshare_lock, unshare, False),
         ("leave_lock", _leave_lock, DEVICE, False),
+        ("choose_people", _choose_people, people, False),
         ("get_coercion_alerts", _get_coercion_alerts, DEVICE, True),
         ("set_coercion_alert", _set_coercion_alert, set_alert, False),
         ("remove_coercion_alert", _remove_coercion_alert, KEY, False),

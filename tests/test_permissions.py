@@ -64,6 +64,8 @@ async def test_inactive_and_deleted_users_are_refused(hass, patched_cloud, membe
     await save(hass, entry, pin_users=[member.id])
     await hass.auth.async_update_user(member, is_active=False)
     with pytest.raises(HomeAssistantError, match="not allowed"):
+        await attempt(hass, member, ("choose_people", {"ignored_keys": []}, False))
+    with pytest.raises(HomeAssistantError, match="not allowed"):
         await attempt(hass, member, PIN)
     await hass.auth.async_remove_user(member)
     with pytest.raises(HomeAssistantError, match="not allowed"):
@@ -132,7 +134,7 @@ async def test_integration_can_be_open_to_every_user(
 ):
     entry = await setup(hass)
     await save(hass, entry, admin_only=False)
-    for action in (PIN, MANAGE):
+    for action in (PIN, MANAGE, ("choose_people", {"ignored_keys": []}, False)):
         await attempt(hass, member, action)
 
     # The card keeps to its lists.

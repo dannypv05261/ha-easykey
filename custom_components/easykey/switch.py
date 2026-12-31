@@ -14,7 +14,15 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .alerts import lock_options, set_lock_options
 from .api import LockDetails
-from .const import ALARMS_RING, ALERTS, CONF_PHONES, DOMAIN, HA_ALERTS, QUIET_HOURS
+from .const import (
+    ALARMS_RING,
+    ALERTS,
+    CAME_IN_IGNORED,
+    CONF_PHONES,
+    DOMAIN,
+    HA_ALERTS,
+    QUIET_HOURS,
+)
 from .coordinator import EasyKeyConfigEntry
 from .entity import (
     EasyKeyAccountEntity,
@@ -239,11 +247,14 @@ class AlertSwitch(EasyKeyAlertEntity, SwitchEntity):
         )
 
     @property
-    def extra_state_attributes(self) -> dict[str, int]:
-        """Tell the card whether any phone was chosen."""
-        return {
-            "phones": len(self.coordinator.config_entry.options.get(CONF_PHONES, []))
-        }
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Tell the card whether any phone was chosen, and who is left out."""
+        entry = self.coordinator.config_entry
+        attributes: dict[str, Any] = {"phones": len(entry.options.get(CONF_PHONES, []))}
+        if self.entity_description.key == "alert_came_in":
+            options = lock_options(entry, self._device_id)
+            attributes["ignored_keys"] = options[CAME_IN_IGNORED]
+        return attributes
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the alert on."""

@@ -6,7 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from homeassistant.exceptions import HomeAssistantError
+import voluptuous as vol
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import (
@@ -17,7 +18,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.easykey import alerts
 from custom_components.easykey.const import ALERTS, DOMAIN, EVENTS
 
-from .test_features import log
+from .test_features import call, log
 from .test_integration import poll, setup
 from .test_session import enter_password, press_sign_out
 
@@ -480,3 +481,105 @@ async def test_nothing_is_lost_or_repeated_around_a_reload(hass, patched_cloud, 
     await hass.config_entries.async_reload(phone.entry.entry_id)
     await poll(hass)
     assert phone() == []
+
+
+CAME_IN = "TESTLOCK0001_alert_came_in"
+
+
+def ignored(hass):
+    entity_id = er.async_get(hass).async_get_entity_id("switch", DOMAIN, CAME_IN)
+    return hass.states.get(entity_id).attributes["ignored_keys"]
+
+
+@pytest.fixture
+async def people(hass, patched_cloud, phone):
+    """Leave some keys out; returns a way to open the door and see who was told."""
+    await switch(hass, "came_in", True)
+    ages = iter(range(300, 0, -5))
+
+    async def leave_out(*keys):
+        await call(hass, "choose_people", ignored_keys=list(keys))
+        assert ignored(hass) == sorted(keys)
+
+    async def happen(*entries):
+        for event, kind, index in entries:
+            entry = log(event, age=next(ages), kind=kind, index=index)
+            patched_cloud.logs.insert(0, entry)
+        await poll(hass)
+        return [text.split(" at ")[0] for text in phone()]
+
+    return SimpleNamespace(leave_out=leave_out, happen=happen)
+
+
+async def test_only_chosen_people(hass, people):
+    assert ignored(hass) == []
+    await people.leave_out("fingerprint_2", "card_0")
+    told = await people.happen((4, 4, 2), (4, 4, 1), (4, 3, 0), (4, 12, 255))
+    assert told == ["Someone came in: fingerprint 1", "Someone came in: temporary pin"]
+    # Not one of the keys, and a PIN the lock keeps for itself.
+    await people.leave_out("other")
+    told = await people.happen((4, 12, 255), (4, 0, 254), (4, 99, 255), (4, 4, 2))
+    assert told == ["Someone came in: Left thumb"]
+    await people.leave_out()
+    assert len(await people.happen((4, 4, 2), (4, 0, 254))) == 2
+
+
+async def test_leaving_out_is_only_about_coming_in(hass, people):
+    await switch(hass, "went_out", True)
+    await switch(hass, "key_changed", True)
+    await people.leave_out("fingerprint_2", "other")
+    told = await people.happen((4, 11, 255), (24, 4, 2))
+    assert len(told) == 2
+
+
+@pytest.mark.parametrize("event", [13, 14])
+@pytest.mark.parametrize("number", [2, 255])
+async def test_a_reused_number_is_a_new_person(hass, people, event, number):
+    await people.leave_out("card_0", "fingerprint_2")
+    told = await people.happen((event, 4, number), (4, 4, 2))
+    assert told[-1] == "Someone came in: Left thumb"
+    assert ignored(hass) == ["card_0"]
+
+
+async def test_a_number_reused_long_ago_is_a_new_person(hass, patched_cloud, people):
+    await people.leave_out("fingerprint_2")
+    patched_cloud.logs.insert(0, log(14, age=3600, kind=4, index=2))
+    assert await people.happen() == []
+    assert ignored(hass) == []
+
+
+async def test_a_number_reused_while_off_is_a_new_person(
+    hass, patched_cloud, people, phone
+):
+    await people.leave_out("fingerprint_2")
+    await hass.config_entries.async_unload(phone.entry.entry_id)
+    patched_cloud.logs.insert(0, log(14, age=3600, kind=4, index=2))
+    await hass.config_entries.async_setup(phone.entry.entry_id)
+    await hass.async_block_till_done()
+    assert ignored(hass) == []
+
+
+async def test_a_deleted_key_is_forgotten(hass, patched_cloud, people):
+    await people.leave_out("fingerprint_2", "other")
+    keys = patched_cloud.extend["keys"]
+    patched_cloud.extend["keys"] = [key for key in keys if key["index"] != 2]
+    # Another activity makes the poll after it read the keys again.
+    await people.happen((23, 255, 0))
+    await people.happen()
+    assert ignored(hass) == ["other"]
+
+
+async def test_choice_survives_a_reload(hass, people, phone):
+    await people.leave_out("fingerprint_2")
+    await hass.config_entries.async_reload(phone.entry.entry_id)
+    await hass.async_block_till_done()
+    assert ignored(hass) == ["fingerprint_2"]
+    assert await people.happen((4, 4, 2)) == []
+
+
+async def test_unknown_people_are_refused(hass, people):
+    with pytest.raises(ServiceValidationError):
+        await call(hass, "choose_people", ignored_keys=["fingerprint_9"])
+    with pytest.raises(vol.Invalid):
+        await call(hass, "choose_people", ignored_keys=["Mum"])
+    assert ignored(hass) == []

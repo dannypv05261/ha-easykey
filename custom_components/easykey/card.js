@@ -1218,7 +1218,11 @@ class EasyKeyLockCard extends EasyKeyFormCard {
             el(
               "div",
               { className: "group" },
-              list.map((row) => this._switch(...row, this._limit(row[0])))
+              list.flatMap((row) =>
+                row[0] === "alert_came_in"
+                  ? this._cameIn(row)
+                  : this._switch(...row, this._limit(row[0]))
+              )
             )
           )
         )
@@ -1385,6 +1389,78 @@ class EasyKeyLockCard extends EasyKeyFormCard {
                 "there, then open this again."
             ),
       ])
+    );
+  }
+
+  /* The keys left out are saved, so that a key added later gives an alert. */
+  _cameIn(row) {
+    if (this._form?.id === "people") return [this._switch(...row), this._peopleForm()];
+    const ignored = this._state(row[0]).attributes.ignored_keys;
+    if (!ignored) return this._switch(...row);
+    const choose = el(
+      "button",
+      {
+        className: "small",
+        type: "button",
+        disabled: Boolean(this._form),
+        "data-focus": "people",
+        onclick: () => this._open({ id: "people", values: { ignored: new Set(ignored) } }),
+      },
+      "Choose people"
+    );
+    const note = ignored.length ? `Everyone except ${ignored.length}` : "Everyone";
+    const on = this._value(row[0]) === "on";
+    return this._switch(...row, this._canEdit ? choose : null, on ? note : null);
+  }
+
+  _peopleForm() {
+    const { busy, values } = this._form;
+    const keys = GROUPS.flatMap((group) =>
+      (this._state(group.sensor)?.attributes.keys ?? []).map((key) => {
+        const label = `${group.one} ${key.number}`;
+        const id = `${group.type}_${key.number}`;
+        return [id, key.name || label, key.name ? label : null, group.icon];
+      })
+    );
+    const others = "Temporary PINs, the administrator PIN and other ways in";
+    const rows = [...keys, ["other", "Anyone else", others, "mdi:account-question"]];
+    return el(
+      "div",
+      { className: "panel" },
+      this._formBase(
+        () => this._call("choose_people", { ignored_keys: [...values.ignored] }),
+        [
+          el("div", {}, "Tell me when these come in"),
+          el(
+            "div",
+            { className: "group" },
+            rows.map(([id, name, note, symbol]) =>
+              el(
+                "label",
+                { className: "row" },
+                disc(icon(symbol), ""),
+                el(
+                  "span",
+                  { className: "grow" },
+                  el("div", {}, name),
+                  note ? el("div", { className: "sub" }, note) : null
+                ),
+                el("input", {
+                  type: "checkbox",
+                  role: "switch",
+                  "aria-label": name,
+                  "data-focus": `person-${id}`,
+                  checked: !values.ignored.has(id),
+                  disabled: Boolean(busy),
+                  onchange: (event) =>
+                    values.ignored[event.target.checked ? "delete" : "add"](id),
+                })
+              )
+            )
+          ),
+          el("div", { className: "sub" }, "Keys added later are on."),
+        ]
+      )
     );
   }
 

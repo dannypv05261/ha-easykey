@@ -63,9 +63,10 @@ Edit a dashboard, choose **Add card** and pick **EasyKey lock**. It has four tab
 
 - **History** lists the activity log from the cloud, 20 entries at a time, in the lock's
   local time. The card opens here.
-- **Lock** shows the lock, who is coming in or going out, its keys, settings and firmware. People with
-  [permission](#permissions) can also rename keys, set coercion alerts, share the lock and
-  create a temporary PIN. At the lock, press `*`, the PIN, then `#`.
+- **Lock** shows the lock, who is coming in or going out, its keys, settings and firmware.
+  People with [permission](#permissions) can also rename keys, set coercion alerts, choose
+  whose coming in gives an alert, share the lock and create a temporary PIN. At the lock,
+  press `*`, the PIN, then `#`.
 - **Inbox** lists the messages EasyKey keeps for its own app, about the lock or about the
   account, such as another device signing in. It needs [permission](#permissions), and
   Home Assistant's own alerts are not in it.
@@ -180,11 +181,19 @@ later, for up to a day.
 
 The same switches are on the lock's **HA Alerts** page under **Devices & services**. While
 **HA Alerts** is off, everything on that page is disabled. Turning it off and on again
-turns every supported alert back on.
+turns every supported alert back on, and keeps the people you chose.
 
 **Someone came in** and **Someone went out** go by how the lock was opened: a key or code
 means in; the inside button, the handle or by hand means out. The lock cannot tell who
 walked through, or whether the door was opened from inside for a visitor.
+
+**Choose people**, beside **Someone came in** on the card, leaves out the fingerprints,
+access keys and PINs you turn off, such as your own. **Anyone else** stands for temporary
+PINs, the administrator PIN and other ways in. A key added later is on, also when it gets
+the number of a deleted one. There is no such choice for going out, as the lock does not
+report who did.
+
+![Choosing whose coming in to hear about](choose-people.png)
 
 An alert can take up to a minute. The offline alert waits 3 minutes, and a second one
 follows when the lock is back. When Home Assistant is signed out of EasyKey, or cannot
@@ -250,6 +259,7 @@ All but `get_history` need [permission](#permissions), or an automation or scrip
 | `easykey.rename_lock`, `easykey.rename_key` | |
 | `easykey.get_history` | Returns 20 log entries per `page`, newest first |
 | `easykey.get_messages` | Returns 20 inbox messages of the `lock` or `account`, newest first. For older ones, pass on the `before` it returned |
+| `easykey.choose_people` | Sets whose unlocks **Someone came in** leaves out, as `ignored_keys`: a list such as `fingerprint_2`, `card_0`, `pin_1` and `other`. An empty list means nobody |
 | `easykey.create_temporary_pin` | Returns a PIN that opens the door for 30 minutes |
 | `easykey.get_account` | Returns the email of the EasyKey account Home Assistant uses |
 | `easykey.get_sharing`, `easykey.share_lock`, `easykey.unshare_lock`, `easykey.leave_lock` | See [Sharing the lock](#sharing-the-lock) |

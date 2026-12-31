@@ -91,10 +91,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: EasyKeyConfigEntry) -> b
         if not alerts_on(entry, device_id):
             enable_alerts(hass, device_id, False, set())
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Before the alerts, as their first look at the log can change an option.
+    entry.async_on_unload(entry.add_update_listener(_options_changed))
     alerts = Alerts(hass, entry)
     await alerts.async_start()
     entry.async_on_unload(alerts.async_stop)
-    entry.async_on_unload(entry.add_update_listener(_options_changed))
     add_extra_js_url(hass, await _card_url(hass))
     return True
 

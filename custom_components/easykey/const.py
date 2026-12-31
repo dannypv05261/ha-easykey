@@ -70,6 +70,11 @@ CONF_PIN_USERS = "pin_users"
 CONF_MANAGE_USERS = "manage_users"
 UNLOCKED_MINUTES = "alert_unlocked_minutes"
 BATTERY_LEVEL = "alert_battery_level"
+# Keys that "Someone came in" is not sent for, such as "pin_3", so that new keys count.
+CAME_IN_IGNORED = "came_in_ignored"
+# Stands for every way in without a key of its own, such as a temporary PIN.
+ANYONE_ELSE = "other"
+PERSONAL_KEYS = ("fingerprint", "card", "pin")
 QUIET_HOURS = "quiet_hours"
 QUIET_START = "alert_quiet_start"
 QUIET_END = "alert_quiet_end"

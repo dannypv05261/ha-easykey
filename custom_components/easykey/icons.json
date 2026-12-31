@@ -201,6 +201,9 @@
     }
   },
   "services": {
+    "choose_people": {
+      "service": "mdi:account-filter"
+    },
     "create_temporary_pin": {
       "service": "mdi:dialpad"
     },

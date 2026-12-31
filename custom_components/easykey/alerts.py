@@ -20,12 +20,15 @@ from .const import (
     ALARMS_RING,
     ALERTS,
     ALL_KEYS,
+    ANYONE_ELSE,
     BATTERY_LEVEL,
+    CAME_IN_IGNORED,
     CONF_ALERTS,
     CONF_PHONES,
     DOMAIN,
     INSIDE_METHODS,
     OFFLINE_DELAY,
+    PERSONAL_KEYS,
     QUIET_END,
     QUIET_HOURS,
     QUIET_START,
@@ -83,6 +86,7 @@ def lock_options(entry: EasyKeyConfigEntry, device_id: str) -> dict[str, Any]:
         **dict.fromkeys(ALERTS, False),
         UNLOCKED_MINUTES: 10,
         BATTERY_LEVEL: 20,
+        CAME_IN_IGNORED: [],
         QUIET_HOURS: False,
         QUIET_START: "23:00:00",
         QUIET_END: "07:00:00",
@@ -109,6 +113,23 @@ def _alert(activity: Activity) -> str:
     if activity.event != "unlocked":
         return activity.event
     return "went_out" if activity.method in INSIDE_METHODS else "came_in"
+
+
+def _person(activity: Activity) -> str:
+    """Return the key as the list of ignored keys has it."""
+    kind, number = activity.key_type, activity.key_number
+    if kind not in PERSONAL_KEYS or (kind == "pin" and number in SPECIAL_PINS):
+        return ANYONE_ELSE
+    return f"{kind}_{number}"
+
+
+def _still_ignored(ignored: set[str], activity: Activity) -> set[str]:
+    """Leave out a key that now belongs to nobody, or to somebody else."""
+    if activity.event not in ("key_added", "key_deleted"):
+        return ignored
+    if activity.key_number == ALL_KEYS:
+        return {k for k in ignored if not k.startswith(f"{activity.key_type}_")}
+    return ignored - {f"{activity.key_type}_{activity.key_number}"}
 
 
 def _key(key_type: str, number: int) -> str:
@@ -198,16 +219,33 @@ class Alerts:
                 state.pop(key, None)
         state["checked"] = now
         activities = []
+        ignored = set(options[CAME_IN_IGNORED])
+        unwanted = set()
         if data.activities is not None:
             # Saved, so that nothing is missed or repeated around a restart.
             told = state.get("told")
             seen = None if told is None else {tuple(record) for record in told}
             activities = new_activities(seen, data.activities)
             state["told"] = [activity.record for activity in data.activities]
+            for activity in data.activities if seen is not None else ():
+                # Also those too old for an alert, from while this was not running.
+                if activity.record in seen:
+                    continue
+                ignored = _still_ignored(ignored, activity)
+                if _alert(activity) == "came_in" and _person(activity) in ignored:
+                    unwanted.add(activity.record)
+        if data.details.keys is not None:
+            keys = {f"{key.kind}_{key.number}" for key in data.details.keys}
+            ignored &= {*keys, ANYONE_ELSE}
+        if ignored != set(options[CAME_IN_IGNORED]):
+            changes = {CAME_IN_IGNORED: sorted(ignored)}
+            set_lock_options(self._hass, self._entry, device_id, changes)
         texts = [
             (_alert(activity), self._describe(activity))
             for activity in activities
-            if activity.event != "low_battery" and options.get(_alert(activity))
+            if activity.event != "low_battery"
+            and activity.record not in unwanted
+            and options.get(_alert(activity))
         ]
 
         if data.status.online:
