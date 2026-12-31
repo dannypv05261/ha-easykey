@@ -29,7 +29,7 @@ who opened it, and its activity history. It comes with a dashboard card.
 **From the official app:** lock state, battery, modes, history, key names, temporary PINs,
 coercion alerts, official notifications, the inbox and firmware updates.
 
-**Only here:**
+**Extra features, not in the official app:**
 
 - Home Assistant notifications with a switch for each alert, such as someone coming in or
   going out, the door left unlocked, the lock offline or a low battery
