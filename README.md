@@ -34,7 +34,7 @@ PINs, coercion alerts, official notifications, the inbox and firmware updates.
 - Home Assistant notifications with a switch for each alert, sent through the Home Assistant app
   to the phones, tablets and computers you choose
 - Alerts when someone comes in or goes out, worked out from how the lock was opened, and a
-  choice of whose coming in you want to hear about
+  choice of whose coming in you want to hear about, with one switch for all keys of a person
 - Everyone can turn off alerts for their own devices, without changing what others get
 - A sensor that shows in or out for a while after an unlock, for automations
 - Alerts when the door is left unlocked, the lock goes offline or the battery is below your level
@@ -123,7 +123,8 @@ system or as your only way to know that the door is locked.
   files and backups.
 - By default, only Home Assistant administrators and automations can create PINs, change
   settings or alerts, share the lock or sign out. You can
-  [allow other users](docs/details.md#permissions).
+  [allow other users](docs/details.md#permissions). Everyone can turn alerts off for their
+  own devices.
 - Every Home Assistant user can see the lock's entities, including its history and the
   owner's email. Disable the Owner sensor to hide the email.
 

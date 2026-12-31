@@ -22,6 +22,9 @@ Start with the [README](../README.md). This page has the rest.
 |---|---|
 | HA Alerts | Home Assistant notifications with a switch for each alert, sent through the Home Assistant app to the devices you choose; the EasyKey app has one switch for all |
 | Someone came in, Someone went out | Worked out from how the lock was opened; it cannot tell who went out |
+| Choose people | Leaves out the people whose coming in you do not want to hear about |
+| My alerts | Everyone can turn alerts off for their own devices |
+| In or out | A sensor that shows in or out for a while after an unlock |
 | Door left unlocked | Alerts after a time you set |
 | Lock offline and back online | Alerts when the cloud loses the lock, and when it returns |
 | Battery below a level | Alerts at a level you set |
@@ -66,7 +69,8 @@ Edit a dashboard, choose **Add card** and pick **EasyKey lock**. It has four tab
 - **Lock** shows the lock, who is coming in or going out, its keys, settings and firmware.
   People with [permission](#permissions) can also rename keys, set coercion alerts, choose
   whose coming in gives an alert, share the lock and create a temporary PIN. At the lock,
-  press `*`, the PIN, then `#`.
+  press `*`, the PIN, then `#`. Everyone can turn alerts off for their own devices under
+  **My alerts**.
 - **Inbox** lists the messages EasyKey keeps for its own app, about the lock or about the
   account, such as another device signing in. It needs [permission](#permissions), and
   Home Assistant's own alerts are not in it.
@@ -189,11 +193,13 @@ means in; the inside button, the handle or by hand means out. The lock cannot te
 walked through, or whether the door was opened from inside for a visitor.
 
 **Choose people**, beside **Someone came in** on the card, leaves out the fingerprints,
-access keys and PINs you turn off, such as your own. **Anyone else** stands for temporary
+access keys and PINs you turn off, such as your own. Those with the same name share one
+switch, so give different people different names. **Anyone else** stands for temporary
 PINs, the administrator PIN and other ways in. **New keys** is on at first: a key added
 later then gives an alert, also when it gets the number of a deleted one. Turn it off to
-have new keys start turned off; you can turn each on in the list. There is no such choice
-for going out, as the lock does not report who did.
+have new keys start turned off; you can turn each on in the list. A person with both kinds
+shows as off, with **Only some are on**; turning the switch on turns on all their keys. There
+is no such choice for going out, as the lock does not report who did.
 
 ![Choosing whose coming in to hear about](choose-people.png)
 

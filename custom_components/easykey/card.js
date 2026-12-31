@@ -1533,7 +1533,9 @@ class EasyKeyLockCard extends EasyKeyFormCard {
       },
       "Choose people"
     );
-    const people = ignored.filter((id) => id !== "new").length;
+    const people = this._keyHolders().filter(([ids]) =>
+      ids.some((id) => ignored.includes(id))
+    ).length;
     const note = people ? `Everyone except ${people}` : "Everyone";
     const on = this._value(row[0]) === "on";
     return this._switch(...row, this._canEdit ? choose : null, on ? note : null);
@@ -1548,20 +1550,43 @@ class EasyKeyLockCard extends EasyKeyFormCard {
     return [...chosen];
   }
 
+  /* Keys with the same name are one person: [ids, name, note, symbol]. */
+  _keyHolders() {
+    const people = new Map();
+    for (const group of GROUPS) {
+      for (const key of this._state(group.sensor)?.attributes.keys ?? []) {
+        const label = `${group.one} ${key.number}`;
+        const name = key.name?.trim();
+        const id = name ? `name ${name}` : label;
+        const person = people.get(id) ?? { ids: [], name: name || label, label, groups: [] };
+        person.ids.push(`${group.type}_${key.number}`);
+        person.groups.push(group);
+        people.set(id, person);
+      }
+    }
+    const kinds = (groups) =>
+      [...new Set(groups)]
+        .map((group) =>
+          groups.filter((other) => other === group).length > 1 ? group.title : group.one
+        )
+        .join(" · ");
+    const others = "Temporary PINs, the administrator PIN and other ways in";
+    return [
+      ...[...people.values()].map(({ ids, name, label, groups }) => [
+        ids,
+        name,
+        ids.length > 1 ? kinds(groups) : name === label ? null : label,
+        groups[0].icon,
+      ]),
+      [["other"], "Anyone else", others, "mdi:account-question"],
+    ];
+  }
+
   _peopleForm() {
     const { busy, values } = this._form;
-    const keys = GROUPS.flatMap((group) =>
-      (this._state(group.sensor)?.attributes.keys ?? []).map((key) => {
-        const label = `${group.one} ${key.number}`;
-        const id = `${group.type}_${key.number}`;
-        return [id, key.name || label, key.name ? label : null, group.icon];
-      })
-    );
-    const others = "Temporary PINs, the administrator PIN and other ways in";
     const rows = [
-      ...keys,
-      ["other", "Anyone else", others, "mdi:account-question"],
-      ["new", "New keys", "Whether a key added later starts on", "mdi:key-plus"],
+      ...this._keyHolders(),
+      [["new"], "New keys", "Whether a key added later starts on", "mdi:key-plus"],
     ];
     return el(
       "div",
@@ -1573,29 +1598,30 @@ class EasyKeyLockCard extends EasyKeyFormCard {
           el(
             "div",
             { className: "group" },
-            rows.map(([id, name, note, symbol]) =>
-              el(
+            rows.map(([ids, name, note, symbol]) => {
+              const off = ids.filter((id) => values.ignored.has(id)).length;
+              const some = off > 0 && off < ids.length;
+              const sub = el("div", { className: "sub" }, some ? "Only some are on" : note);
+              return el(
                 "label",
                 { className: "row" },
                 disc(icon(symbol), ""),
-                el(
-                  "span",
-                  { className: "grow" },
-                  el("div", {}, name),
-                  note ? el("div", { className: "sub" }, note) : null
-                ),
+                el("span", { className: "grow" }, el("div", {}, name), note ? sub : null),
                 el("input", {
                   type: "checkbox",
                   role: "switch",
                   "aria-label": name,
-                  "data-focus": `person-${id}`,
-                  checked: !values.ignored.has(id),
+                  "data-focus": `person-${ids[0]}`,
+                  checked: !off,
                   disabled: Boolean(busy),
-                  onchange: (event) =>
-                    values.ignored[event.target.checked ? "delete" : "add"](id),
+                  onchange: (event) => {
+                    sub.textContent = note;
+                    const change = event.target.checked ? "delete" : "add";
+                    for (const id of ids) values.ignored[change](id);
+                  },
                 })
-              )
-            )
+              );
+            })
           ),
         ]
       )
