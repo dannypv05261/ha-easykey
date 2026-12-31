@@ -12,6 +12,10 @@ who opened it, and its activity history. It comes with a dashboard card.
 |---|---|
 | ![History and Lock tabs](docs/cards.png) | ![Inbox and Account tabs](docs/cards-admin.png) |
 
+| Choose whose coming in to hear about | Turn alerts off for yourself |
+|---|---|
+| ![Choose people on the Lock tab](docs/choose-people.png) | ![My alerts on the Lock tab](docs/my-alerts.png) |
+
 **The integration**
 
 ![The integration's page in Home Assistant](docs/integration.png)
